@@ -17,6 +17,34 @@
 
 The mod uses actual Factorio inventory counts; the answer choices alone cannot complete the in-world task. Negative cases include unevenly loaded crates, unrelated items, incorrect reserve count and removing plates after completion but before export. Content/build-bound checkpoints reset on mismatch. A reset does not mint new stock, and a missing saved chest blocks reissuance.
 
+## Gameplay-to-objective progression (draft)
+
+The Factorio learning panel now projects **three practice objectives from the live
+game state**. These are not SchoolOps grades or authenticated student records.
+
+1. **World/Logic:** physically distribute 17 iron plates as four in each of
+   three distinct shipping crates, with five in reserve. The mod checks actual
+   entities, inventory contents, saved station identities and positions.
+2. **Arithmetic/Logic:** after the world condition passes, explain the
+   multiplication and subtraction. The answer checkpoint is not reachable by
+   choosing answers before the physical shipment is valid.
+3. **Vocabulary/Grammar:** explain the meaning of *reserve* after passing the
+   arithmetic checkpoint. Rechecking the world condition remains mandatory.
+
+The mod displays each objective as pending or done; a removed plate or altered
+station makes **all three objectives show pending**, even if an old question
+checkpoint was stored. Reopening the panel invalidates stale completion,
+and exporting requires a fresh physical validation. The objective display
+is a read-only projection, not an extra source of truth or evidence of
+teacher approval.
+
+This implements a small Trivium progression with actual world activity.
+A later course orchestrator may compose multiple such activities, but the
+existing four-field, unsigned practice receipt cannot prove a specific learner
+or authorize an assignment/grade/provider-mastery write. Neither a completed
+panel nor a catalog manifest is approval for classroom teaching or external
+content reuse.
+
 ## Draft receipt classification
 
 The local inspector accepts **only** the exact four-field claim in [activity.json](activity.json), using the already-defined `schoolops.factorio.practice.v1` schema. The producer path is `script-output/schoolops/factory-supply-order.json`.
