@@ -287,6 +287,7 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
                      "supply_blocked_preflight", "supply_station_identity", "supply_station_reload",
                      "supply_reload_content_binding", "supply_checkpoint_revalidation",
                      "supply_answer_key_binding",
+                     "supply_prompt_station_binding", "supply_objective_progression",
                      "actual_supply_receipt"):
             self.report["checks"][name] = {"status": "passed", "evidence": "synthetic parser fixture"}
         self.write_report()
@@ -318,7 +319,8 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
         self.report["checks"]["supply_reissue_guard"]["status"] = "passed"
         for name in ("supply_blocked_preflight", "supply_station_identity",
                      "supply_station_reload", "supply_reload_content_binding",
-                     "supply_checkpoint_revalidation", "supply_answer_key_binding"):
+                     "supply_checkpoint_revalidation", "supply_answer_key_binding",
+                     "supply_prompt_station_binding", "supply_objective_progression"):
             with self.subTest(gate=name):
                 self.report["checks"][name]["status"] = "not_run"
                 self.write_report()
@@ -331,7 +333,8 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
                 with self.assertRaises(integration.IntegrationError):
                     self.validate()
                 self.report["checks"][name] = saved
-        for name in ("supply_checkpoint_revalidation", "supply_answer_key_binding"):
+        for name in ("supply_checkpoint_revalidation", "supply_answer_key_binding",
+                     "supply_prompt_station_binding", "supply_objective_progression"):
             gate = self.report["checks"][name]
             for evidence in ("", None, 0):
                 with self.subTest(gate=name, evidence=evidence):
