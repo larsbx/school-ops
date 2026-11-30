@@ -66,3 +66,7 @@ The [Grade 4 original daylight evidence pilot](astronomy/grade-4-daylight-pilot/
 ## Grade 4 Islamic studies agreement evidence pilot (unregistered)
 
 The [draft agreements and reported-actions pilot](islamic-studies/grade-4-agreement-evidence-pilot/README.md) authors four Trivium episodes, fictional evidence packets, separate keys and exposed reference tasks for investigation 3. Actual religious reading remains blocked pending qualified hadith, sīrah, translation and fiqh review. No course registration or teaching readiness follows.
+
+## Grade 5 language — clause and faithful-summary pilot (unregistered)
+
+The [draft clause and faithful-summary pilot](language/grade-5-clause-summary-pilot/README.md) extends sentence structure, conditional meaning, faithful compression and audience-specific notices through original fictional texts, separate prerequisite/recheck, guided, exit and exposed reference tasks and complete keys. The [Grade 5 language planning scaffold](scaffolds/grade-5/language.md) remains not ready; no canonical course or assessment, adopted schedule or learner mastery is asserted. Islamic studies retains qualified religious-source, translation, hadith and fiqh review across K–12.
