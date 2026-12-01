@@ -70,3 +70,7 @@ The [draft agreements and reported-actions pilot](islamic-studies/grade-4-agreem
 ## Grade 5 language — clause and faithful-summary pilot (unregistered)
 
 The [draft clause and faithful-summary pilot](language/grade-5-clause-summary-pilot/README.md) extends sentence structure, conditional meaning, faithful compression and audience-specific notices through original fictional texts, separate prerequisite/recheck, guided, exit and exposed reference tasks and complete keys. The [Grade 5 language planning scaffold](scaffolds/grade-5/language.md) remains not ready; no canonical course or assessment, adopted schedule or learner mastery is asserted. Islamic studies retains qualified religious-source, translation, hadith and fiqh review across K–12.
+
+## Grade 5 geometry — volume and nets pilot (unregistered)
+
+The [draft coordinate, volume and nets pilot](geometry/grade-5-volume-nets-pilot/README.md) develops grids, equal layers, cube-net face relations and axis-parallel sections through four Trivium episodes, prerequisite checks and separately keyed practice and exposed reference tasks. The [Grade 5 scaffold](scaffolds/grade-5/geometry.md) remains not ready. No canonical IDs, adopted timetable, approved assessment or learner evidence. Islamic studies retains qualified religious-source, translation, hadith and fiqh review throughout K–12.
