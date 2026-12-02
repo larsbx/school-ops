@@ -744,3 +744,71 @@ class Grade5ClauseSummaryDraftTests(unittest.TestCase):
                       "unsupported, not proven false", "Confirm actual guide presence"):
             self.assertIn(token, key)
         self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
+
+
+class Grade5ControlledMotionDraftTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/natural-science/grade-5-controlled-motion-pilot"
+
+    def test_pairs_links_and_time(self):
+        for learner, teacher, groups in (
+            ("entry-learner.md", "entry-teacher.md", (("E", 4), ("R", 4))),
+            ("practice-learner.md", "practice-teacher.md", (("G", 8), ("X", 4))),
+            ("reference-learner.md", "reference-teacher.md", (("S", 10),)),
+        ):
+            prompts = (self.PILOT / learner).read_text(encoding="utf-8")
+            answers = (self.PILOT / teacher).read_text(encoding="utf-8")
+            expected = {f"{prefix}{i}" for prefix, count in groups
+                        for i in range(1, count + 1)}
+            actual = re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", prompts, re.M)
+            keyed = re.findall(r"^\| ([ERGXS]\d+) \|", answers, re.M)
+            self.assertEqual(expected, set(actual))
+            self.assertEqual(expected, set(keyed))
+            self.assertEqual(len(expected), len(actual))
+            self.assertEqual(len(expected), len(keyed))
+            self.assertNotRegex(prompts, r"\]\([^)]*teacher[^)]*\)")
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for dest in re.findall(r"\]\(([^)]+)\)", body):
+                if not dest.startswith(("http:", "https:", "#")):
+                    self.assertTrue((path.parent / dest.split("#")[0]).is_file(), dest)
+        episodes = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4, len(episodes))
+        for episode in episodes:
+            self.assertEqual(25, sum(map(int, re.findall(r"\| (\d+) \|$", episode, re.M))))
+            for art in ("Grammar:", "Logic:", "Rhetoric:"):
+                self.assertIn(art, episode)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-5/natural-science.md"):
+            self.assertIn("grade-5-controlled-motion-pilot/README.md",
+                          path.read_text(encoding="utf-8"))
+        self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
+
+    def test_motion_rows_and_confounds(self):
+        from fractions import Fraction
+
+        for source, teacher, expected in (
+            ("records.md", "practice-teacher.md",
+             {"A": (81, 27, 6), "B": (108, 36, 6), "C": (153, 51, 6), "D": None}),
+            ("reference-learner.md", "reference-teacher.md",
+             {"J": (54, 18, 6), "K": (81, 27, 6), "L": (117, 39, 6), "M": None}),
+        ):
+            body = (self.PILOT / source).read_text(encoding="utf-8")
+            key = (self.PILOT / teacher).read_text(encoding="utf-8")
+            rows = re.findall(r"^\| ([A-Z]) \| (\w+) \| (\w+) \| (\w+) \| (\d+|\?) \| (\d+|\?) \| (\d+|\?) \|$", body, re.M)
+            self.assertEqual(list(expected), [row[0] for row in rows])
+            for name, surface, mark, cart, *readings in rows:
+                if "?" in readings:
+                    self.assertIsNone(expected[name])
+                    continue
+                values = list(map(int, readings))
+                actual = (sum(values), Fraction(sum(values), 3), max(values)-min(values))
+                self.assertEqual(expected[name], actual)
+            setup = [row[1:4] for row in rows]
+            diff = lambda a, b: sum(x != y for x, y in zip(a, b))
+            self.assertEqual(1, diff(setup[0], setup[1]))
+            self.assertEqual(1, diff(setup[1], setup[2]))
+            self.assertEqual(2, diff(setup[0], setup[2]))
+            self.assertIn("9 cm", key)
+            self.assertIn("elapsed time", key)
+        self.assertIn("31.5 cm", (self.PILOT / "reference-teacher.md").read_text(encoding="utf-8"))
+
