@@ -32,6 +32,35 @@ class FactorioPracticeTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "receipt.json"
 
+    def test_guided_course_projection_refuses_unsupported_metadata(self):
+        from tools import factorio_practice as practice
+        import copy
+        root = self.path.parent / "course"
+        target = root / practice.COURSE_PATH
+        target.parent.mkdir(parents=True)
+        original = practice.load_guided_course()
+        target.write_text(json.dumps(original), encoding="utf-8")
+        self.assertEqual(practice.guided_course_lua(root), practice.guided_course_lua())
+        self.assertIn('runtime_key = "supply"', practice.guided_course_lua(root))
+        variants = []
+        for field, value in (("status", "approved"), ("content_kind", "provider_export")):
+            variants.append(dict(original, **{field: value}))
+        variants.append(dict(original, provider_reuse_authorized=True))
+        variants.append(dict(original, steps=list(reversed(original["steps"]))))
+        changed = copy.deepcopy(original)
+        changed["steps"][2]["requires"] = []
+        variants.append(changed)
+        changed = copy.deepcopy(original)
+        changed["steps"][0]["runtime_key"] = "unknown"
+        variants.append(changed)
+        for variant in variants:
+            target.write_text(json.dumps(variant), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                practice.guided_course_lua(root)
+        target.write_text('{"status":"draft","status":"draft"}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            practice.guided_course_lua(root)
+
     def test_registered_receipts_return_only_draft_practice_claims(self):
         cases = (
             (SMELTING, "R-FACTORIO-001", "curriculum/pilots/factorio/README.md"),

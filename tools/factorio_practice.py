@@ -69,6 +69,46 @@ def _load_known_catalog(directory):
     return activity
 
 
+# Only this original, reviewed-for-software draft sequence is supported.
+# The course contract cannot approve teaching or introduce new runtime handlers.
+COURSE_PATH = PILOT_ROOT / "guided-course.json"
+KNOWN_COURSE = {
+    "schema": "schoolops.factorio.guided-course.v1",
+    "status": "draft",
+    "content_kind": "original_synthetic_fixture",
+    "steps": [
+        {"activity_id": "L-FACTORIO-SMELTING-01", "resource_id": "R-FACTORIO-001", "runtime_key": "smelting", "label": "Smelting", "evidence": "historical_production_and_reasoning", "requires": []},
+        {"activity_id": "L-FACTORIO-RATIO-01", "resource_id": "R-FACTORIO-002", "runtime_key": "ratio", "label": "Ratio Loading", "evidence": "live_inventory_and_reasoning", "requires": ["L-FACTORIO-SMELTING-01"]},
+        {"activity_id": "L-FACTORIO-SUPPLY-01", "resource_id": "R-FACTORIO-003", "runtime_key": "supply", "label": "Supply Order", "evidence": "live_inventory_and_reasoning", "requires": ["L-FACTORIO-RATIO-01"]},
+    ],
+}
+
+
+def load_guided_course(root=None):
+    root = REPO_ROOT if root is None else Path(root)
+    with (root / COURSE_PATH).open("rb") as source:
+        data = source.read(MAX_CATALOG_BYTES + 1)
+    if len(data) > MAX_CATALOG_BYTES:
+        raise ValueError("guided course exceeds size limit")
+    course = json.loads(data.decode("utf-8"), object_pairs_hook=unique_fields)
+    if type(course) is not dict or course != KNOWN_COURSE:
+        raise ValueError("guided course differs from supported draft sequence")
+    return course
+
+
+def guided_course_lua(root=None):
+    """Deterministic runtime projection of validated metadata; no executable input."""
+    steps = load_guided_course(root)["steps"]
+    rows = []
+    for step in steps:
+        fields = ", ".join(f'{key} = {json.dumps(step[key])}'
+                           for key in ("activity_id", "resource_id", "runtime_key", "label", "evidence"))
+        prerequisites = ", ".join(json.dumps(item) for item in step["requires"])
+        rows.append("  {" + fields + ", requires = {" + prerequisites + "}},")
+    return "\n".join(("-- BEGIN SCHOOLOPS GUIDED COURSE", "local course_steps = {",
+                       *rows, "}", "-- END SCHOOLOPS GUIDED COURSE"))
+
+
 def inspect_receipt(path):
     with path.open("rb") as source:
         data = source.read(MAX_RECEIPT_BYTES + 1)
@@ -93,8 +133,19 @@ def inspect_receipt(path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("receipt", type=Path)
+    parser.add_argument("receipt", type=Path, nargs="?")
+    parser.add_argument("--guided-course-lua", action="store_true")
     args = parser.parse_args()
+    if args.guided_course_lua:
+        if args.receipt is not None:
+            parser.error("choose receipt inspection or course projection")
+        try:
+            print(guided_course_lua())
+        except (ValueError, OSError, RecursionError) as error:
+            parser.exit(2, f"Invalid guided course ({type(error).__name__}).\n")
+        return
+    if args.receipt is None:
+        parser.error("receipt is required")
     try:
         result = inspect_receipt(args.receipt)
     except (ValueError, OSError, RecursionError) as error:

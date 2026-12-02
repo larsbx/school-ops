@@ -44,9 +44,11 @@ observed invalidation requires fresh inspection and answers.
 Smelting records a historical actual production observation; it does not
 require finished plates to remain in the furnace indefinitely. The guided
 course is not a connected material supply chain: the two logistics stations
-use their original independent stocks. The course definition is currently
-implemented in Factorio's guided navigation, not dynamically loaded from
-SchoolOps. No new course receipt, learner record, mastery claim or teaching
+use their original independent stocks. The draft [guided-course.json](guided-course.json) is the SchoolOps source of
+the ordered runtime projection. Run `python3 tools/factorio_practice.py
+--guided-course-lua` from the repository root to reproduce the Lua block;
+Factorio candidate acceptance compares it byte-for-byte with the embedded
+runtime table. This is build-time synchronization, not a network fetch. No new course receipt, learner record, mastery claim or teaching
 approval is introduced. Grammar, logic and arithmetic are practiced in the
 existing activities; rhetoric and teacher review remain separate.
 
