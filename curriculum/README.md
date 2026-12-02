@@ -70,3 +70,7 @@ The [draft agreements and reported-actions pilot](islamic-studies/grade-4-agreem
 ## Grade 5 language — clause and faithful-summary pilot (unregistered)
 
 The [draft clause and faithful-summary pilot](language/grade-5-clause-summary-pilot/README.md) extends sentence structure, conditional meaning, faithful compression and audience-specific notices through original fictional texts, separate prerequisite/recheck, guided, exit and exposed reference tasks and complete keys. The [Grade 5 language planning scaffold](scaffolds/grade-5/language.md) remains not ready; no canonical course or assessment, adopted schedule or learner mastery is asserted. Islamic studies retains qualified religious-source, translation, hadith and fiqh review across K–12.
+
+## Grade 5 natural science — controlled motion (unregistered)
+
+The [draft controlled-motion pilot](natural-science/grade-5-controlled-motion-pilot/README.md) authors matched conditions, repeated distances, exact means and ranges, confounded comparisons and a proposed repeatable protocol with separate learner tasks and teacher keys. The [Grade 5 science scaffold](scaffolds/grade-5/natural-science.md) remains not ready; organism classification is outside this slice. All records are invented. No new course registration, learner evidence or approved assessment. Islamic studies retains qualified source, translation, hadith and fiqh review.
