@@ -230,5 +230,75 @@ class Recovery(unittest.TestCase):
         self.assertTrue(a.local_path(self.root, u).exists())
 
 
+class DriveStaging(unittest.TestCase):
+    """Connector uploads: <= part_bytes per file, so large files are split."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root, self.stage = Path(self.tmp.name, "a"), Path(self.tmp.name, "s")
+
+    def fetched(self, url, content, ctype="application/pdf"):
+        dest = a.local_path(self.root, url)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(content)
+        return a.row(url, status="fetched", content_type=ctype, bytes=len(content),
+                     sha256=hashlib.sha256(content).hexdigest())
+
+    def test_drive_names_are_readable(self):
+        self.assertEqual(a.drive_name(BASE), "index.html")
+        self.assertEqual(a.drive_name(BASE + "arvindgupta/20.%20AVINASH.pdf"), "20. AVINASH.pdf")
+        self.assertEqual(a.drive_name(BASE + "p.php?id=3/4"), "p.php?id=3∕4")
+        self.assertEqual(a.drive_name(IA + "download/K/a%20b/c.zip"), "K - a b - c.zip")
+
+    def test_small_file_is_one_part_pointing_at_the_local_copy(self):
+        r = self.fetched(BASE + "s.pdf", b"x" * 5)
+        [entry] = a.stage({r["url"]: r}, self.root, self.stage, part_bytes=10)
+        self.assertEqual(entry["folder"], "arvindguptatoys.com")
+        self.assertEqual(entry["parts"], [{"path": str(a.local_path(self.root, r["url"])), "title": "s.pdf",
+                                           "sha256": r["sha256"], "bytes": 5, "mime": "application/pdf"}])
+
+    def test_large_file_splits_into_ordered_parts_that_rejoin_exactly(self):
+        content = bytes(range(256)) * 1
+        r = self.fetched(IA + "download/K/big.pdf", content)
+        [entry] = a.stage({r["url"]: r}, self.root, self.stage, part_bytes=100)
+        parts = entry["parts"]
+        self.assertEqual([p["title"] for p in parts], [f"K - big.pdf.part{i}of3" for i in (1, 2, 3)])
+        self.assertEqual(entry["folder"], "archive.org")
+        joined = b"".join(Path(p["path"]).read_bytes() for p in parts)
+        self.assertEqual(joined, content)
+        for p in parts:
+            self.assertEqual(p["sha256"], hashlib.sha256(Path(p["path"]).read_bytes()).hexdigest())
+            self.assertEqual(p["mime"], "application/octet-stream")
+
+    def test_stage_skips_rows_without_local_copy_or_not_fetched(self):
+        r = self.fetched(BASE + "s.pdf", b"x")
+        gone = a.row(BASE + "gone.pdf", status="fetched")
+        other = a.row(BASE + "p.pdf", status="pending")
+        self.assertEqual([e["url"] for e in a.stage({u["url"]: u for u in (r, gone, other)},
+                                                    self.root, self.stage, part_bytes=10)], [r["url"]])
+
+    def test_mark_stored_requires_an_id_for_every_part(self):
+        rows = {BASE + u: a.row(BASE + u, status="fetched") for u in ("a", "b", "c")}
+        plan = [{"url": BASE + "a", "parts": [{}]}, {"url": BASE + "b", "parts": [{}, {}]},
+                {"url": BASE + "c", "parts": [{}]}]
+        results = {BASE + "a": ["id1"], BASE + "b": ["id2"]}  # b incomplete, c missing
+        out = a.mark_stored(rows, plan, results)
+        self.assertEqual(out[BASE + "a"], {**rows[BASE + "a"], "status": "stored", "remote": "gdrive:id1"})
+        self.assertEqual(out[BASE + "b"], rows[BASE + "b"])
+        self.assertEqual(out[BASE + "c"], rows[BASE + "c"])
+        self.assertEqual(rows[BASE + "a"]["status"], "fetched")  # input untouched
+
+    def test_keep_stored_lets_concurrent_drive_marks_survive_a_crawler_save(self):
+        disk = {BASE + "a": a.row(BASE + "a", status="stored", remote="gdrive:x")}
+        mem = {BASE + "a": a.row(BASE + "a", status="fetched"), BASE + "b": a.row(BASE + "b", status="pending")}
+        self.assertEqual(a.keep_stored(disk, mem), {**mem, BASE + "a": disk[BASE + "a"]})
+
+    def test_old_manifests_without_remote_column_still_load(self):
+        p = Path(self.tmp.name, "m.tsv")
+        p.write_text("\t".join(a.FIELDS[:-1]) + "\n" + "\t".join([BASE, "pending"] + [""] * 6) + "\n")
+        self.assertEqual(a.load(p), {BASE: a.row(BASE, status="pending")})
+
+
 if __name__ == "__main__":
     unittest.main()

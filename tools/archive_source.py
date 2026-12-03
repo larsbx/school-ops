@@ -3,7 +3,9 @@
 
 The manifest (committed to the repo) holds metadata only: one row per discovered
 URL with its status. Downloaded files live outside the repo in --archive and are
-optionally copied to an rclone remote. Any session can continue from the manifest.
+optionally copied to an rclone remote, or staged with --stage as <= --part-mb pieces
+for Google Drive connector uploads and recorded with --mark-stored. Any session can
+continue from the manifest.
 
 Fetchable: the site itself, plus archive.org items (expanded via the metadata API
 into their original files) and archive.org file downloads it links to.
@@ -14,6 +16,7 @@ Status: pending | fetched (local copy only) | stored (on remote) | indexed
 import argparse
 import hashlib
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -32,7 +35,7 @@ IA = "archive.org"
 HOSTS = {"arvindguptatoys.com": HOST, HOST: HOST, "www.archive.org": IA, IA: IA}
 IA_SKIP_FORMATS = {"Metadata", "Item Tile", "Archive BitTorrent"}
 SEED = f"https://{HOST}/"
-FIELDS = ("url", "status", "content_type", "bytes", "sha256", "fetched_at", "title", "found_on")
+FIELDS = ("url", "status", "content_type", "bytes", "sha256", "fetched_at", "title", "found_on", "remote")
 UA = "school-ops-archive/1.0 (polite; honours robots.txt crawl-delay)"
 LINK_ATTRS = {"a": "href", "link": "href", "img": "src", "iframe": "src", "embed": "src", "source": "src"}
 
@@ -175,7 +178,8 @@ def load(path):
     if not path.exists():
         return {}
     lines = path.read_text(encoding="utf-8").splitlines()
-    return {r["url"]: r for r in (dict(zip(FIELDS, l.split("\t"))) for l in lines[1:] if l)}
+    rows = ({**dict.fromkeys(FIELDS, ""), **dict(zip(FIELDS, l.split("\t")))} for l in lines[1:] if l)
+    return {r["url"]: r for r in rows}
 
 
 def save(path, rows):
@@ -185,7 +189,63 @@ def save(path, rows):
     tmp.replace(path)
 
 
+def drive_name(url):
+    """Readable Drive title: the file name (archive.org: item - path), query kept."""
+    parts = urlsplit(url)
+    segs = [unquote(seg) for seg in parts.path.split("/") if seg]
+    if parts.netloc == IA and segs[:1] == ["download"]:
+        name = " - ".join(segs[1:])
+    else:
+        name = segs[-1] if segs and not parts.path.endswith("/") else "index.html"
+    if parts.query:
+        name += "?" + unquote(parts.query)
+    return name.replace("/", "\u2215")
+
+
+def keep_stored(disk, rows):
+    """`stored` is terminal: a mark written on disk meanwhile beats an in-memory row."""
+    return {u: disk[u] if disk.get(u, {}).get("status") == "stored" else r for u, r in rows.items()}
+
+
+def mark_stored(rows, plan, results):
+    """Rows whose every planned part has a Drive id become stored; others unchanged."""
+    done = {e["url"]: results[e["url"]] for e in plan if len(results.get(e["url"], ())) == len(e["parts"])}
+    return {u: ({**r, "status": "stored", "remote": "gdrive:" + ",".join(done[u])} if u in done else r)
+            for u, r in rows.items()}
+
+
 # ---- effects ----------------------------------------------------------------
+
+def sha256_file(path):
+    with open(path, "rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def _stage_one(r, root, stage_dir, part_bytes):
+    src, name = local_path(root, r["url"]), drive_name(r["url"])
+    size = src.stat().st_size
+    if size <= part_bytes:
+        parts = [{"path": str(src), "title": name, "sha256": sha256_file(src), "bytes": size,
+                  "mime": r["content_type"] or "application/octet-stream"}]
+    else:
+        n, out = math.ceil(size / part_bytes), Path(stage_dir, src.name)
+        out.mkdir(parents=True, exist_ok=True)
+        parts = []
+        with open(src, "rb") as f:
+            for i in range(1, n + 1):
+                piece = out / f"part{i}"
+                piece.write_bytes(f.read(part_bytes))
+                parts.append({"path": str(piece), "title": f"{name}.part{i}of{n}", "sha256": sha256_file(piece),
+                              "bytes": piece.stat().st_size, "mime": "application/octet-stream"})
+    folder = "arvindguptatoys.com" if is_internal(r["url"]) else urlsplit(r["url"]).netloc
+    return {"url": r["url"], "name": name, "folder": folder, "parts": parts}
+
+
+def stage(rows, root, stage_dir, part_bytes):
+    """Upload plan for local-only copies; files over part_bytes are split into stage_dir."""
+    return [_stage_one(rows[u], root, stage_dir, part_bytes) for u in sorted(rows, key=order)
+            if rows[u]["status"] == "fetched" and local_path(root, u).is_file()]
+
 
 def now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -345,6 +405,11 @@ def main(argv=None):
     ap.add_argument("--remote", help="rclone destination, e.g. gdrive:ArvindGupta-archive")
     ap.add_argument("--prune-stored", action="store_true", help="delete local copies once on the remote")
     ap.add_argument("--retry-failed", action="store_true")
+    ap.add_argument("--stage", type=Path, metavar="DIR",
+                    help="write DIR/plan.jsonl (splitting large files into DIR) for connector uploads, then exit")
+    ap.add_argument("--part-mb", type=float, default=9.0, help="largest upload piece for --stage, in MiB")
+    ap.add_argument("--mark-stored", type=Path, nargs="+", metavar="RESULTS",
+                    help='with --stage DIR: JSONL {"url", "ids"} results; record stored rows and free their disk')
     ap.add_argument("--git", choices=("off", "commit", "push"), default="off",
                     help="commit (and push) manifest + log after every batch")
     ap.add_argument("--trailer", default="", help="extra lines appended to commit messages")
@@ -355,8 +420,12 @@ def main(argv=None):
         ap.error("--batches must be zero or positive")
     if args.prune_stored and not args.remote:
         ap.error("--prune-stored requires --remote")
+    if args.mark_stored and not args.stage:
+        ap.error("--mark-stored requires --stage DIR (its plan.jsonl)")
 
     manifest, log = args.manifest_dir / "manifest.tsv", args.manifest_dir / "batches.tsv"
+    if args.stage:
+        return drive_handoff(args, manifest)
     args.manifest_dir.mkdir(parents=True, exist_ok=True)
     args.archive.mkdir(parents=True, exist_ok=True)
     rows = reconcile(load(manifest), args.archive, args.retry_failed) or {SEED: row(SEED, status="pending")}
@@ -373,6 +442,7 @@ def main(argv=None):
             break
         n += 1
         rows, stats = run_batch(n, rows, args, polite)
+        rows = keep_stored(load(manifest), rows)
         save(manifest, rows)
         if not log.exists():
             log.write_text("\t".join(stats) + "\n", encoding="utf-8")
@@ -388,6 +458,30 @@ def main(argv=None):
         if not stats["attempted"] and not stats["stored"]:
             print("stopping: no progress; local-only copies retained for a later upload retry")
             break
+
+
+def drive_handoff(args, manifest):
+    rows, plan_file = load(manifest), args.stage / "plan.jsonl"
+    if not args.mark_stored:
+        plan = stage(rows, args.archive, args.stage, int(args.part_mb * 2**20))
+        args.stage.mkdir(parents=True, exist_ok=True)
+        plan_file.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in plan), encoding="utf-8")
+        print(f"staged {len(plan)} files as {sum(len(e['parts']) for e in plan)} uploads in {plan_file}")
+        return
+    plan = [json.loads(l) for l in plan_file.read_text(encoding="utf-8").splitlines() if l]
+    results = {r["url"]: r["ids"] for f in args.mark_stored
+               for r in map(json.loads, f.read_text(encoding="utf-8").splitlines()) if r.get("ids")}
+    updated = mark_stored(rows, plan, results)
+    stored = [e for e in plan if updated[e["url"]]["status"] == "stored" and rows[e["url"]]["status"] != "stored"]
+    for e in stored:
+        local_path(args.archive, e["url"]).unlink(missing_ok=True)
+        for p in e["parts"]:
+            Path(p["path"]).unlink(missing_ok=True)
+    save(manifest, updated)
+    print(f"stored {len(stored)} of {len(plan)} planned files")
+    if args.git != "off" and stored:
+        msg = f"Archive Arvind Gupta sources: {len(stored)} files stored in Google Drive\n\n{args.trailer}".strip()
+        git_commit([manifest], msg, push=args.git == "push")
 
 
 if __name__ == "__main__":

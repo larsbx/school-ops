@@ -8,7 +8,8 @@ This is source material under study, not a reviewed resource. Nothing here is in
 the [resource register](../../README.md).
 
 **The repository holds metadata only.** Downloaded files live outside the repo:
-locally, and optionally on a private rclone remote. Much of the site is books by
+locally, then in the owner's private Google Drive folder *Arvind Gupta archive*
+(or another rclone remote). Much of the site is books by
 other authors whose reuse rights are **unresolved**. Do not commit, share, or
 redistribute the copies. Cite works by their source URL.
 
@@ -21,13 +22,14 @@ redistribute the copies. Cite works by their source URL.
 | [../../../tools/archive_source.py](../../../tools/archive_source.py) | The crawler; its tests are in `tools/test_archive_source.py` |
 
 Manifest columns: `url`, `status`, `content_type`, `bytes`, `sha256`, `fetched_at`,
-`title` (link text where first found), `found_on` (first referring page).
+`title` (link text where first found), `found_on` (first referring page), `remote`
+(`gdrive:<id>[,<id>…]`, the Drive file IDs of the stored file or its parts, in order).
 
 | Status | Meaning |
 | --- | --- |
 | `pending` | Discovered on the site or as a linked archive.org item or file; not yet fetched |
 | `fetched` | Downloaded and hashed, but the only copy is local (lost with its container) |
-| `stored` | Downloaded and copied to the rclone remote |
+| `stored` | Downloaded and copied to the remote (Google Drive, or rclone) |
 | `indexed` | archive.org item expanded through its metadata API into rows for its original files (`bytes` is their total) |
 | `failed:<why>` | HTTP code or error class; retry with `--retry-failed` |
 | `external` | Other off-site link (YouTube, other publishers); recorded, not fetched |
@@ -54,6 +56,32 @@ python3 -I tools/archive_source.py --archive ~/arvind-archive --batches 0 --git 
   batch stops without pruning, ready for a later retry. `stored` records remote
   copy success, not independent long-term durability or a rights review.
 - **Verify:** `sha256` lets you check any copy against the manifest.
+
+## Store in Google Drive (connector)
+
+The Drive connector uploads one file per call, at most 10 MB. Uploads therefore
+run in three steps, which can repeat while the crawler keeps fetching:
+
+```sh
+A=~/arvind-archive S=~/arvind-stage
+python3 -I tools/archive_source.py --archive $A --stage $S              # 1. plan
+#   2. upload each part in $S/plan.jsonl into Drive folder <folder>, title <title>,
+#      with base64Content "sha256:<sha256>:<path>"; write one JSONL line per file:
+#      {"url": "...", "ids": ["<drive id of part 1>", ...]}  -> e.g. $S/results-1.jsonl
+python3 -I tools/archive_source.py --archive $A --stage $S --mark-stored $S/results-*.jsonl --git push  # 3.
+```
+
+- **Large files:** files over `--part-mb` (default 9 MiB) are split into pieces named
+  `<name>.part<i>of<n>`. To rejoin them, download all pieces and run
+  `cat name.part1of3 name.part2of3 name.part3of3 > name`, then check the result
+  against the row's `sha256`.
+- **Drive layout:** *Arvind Gupta archive* has one subfolder each for
+  `arvindguptatoys.com` and `archive.org`. Site files keep their file name;
+  archive.org files are named `<item> - <file>`.
+- **Marking stored:** a row becomes `stored` only when every one of its parts has a
+  Drive ID. Its local copy and pieces are then deleted.
+- **Running alongside the crawler:** the crawler re-reads `stored` marks before each
+  save, so `--mark-stored` can run while a crawl is in progress.
 
 ## Archive paths and offline validation
 
