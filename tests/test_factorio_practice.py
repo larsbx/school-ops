@@ -449,6 +449,30 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
             integration.validate_producer(self.producer, self.checkout, self.lock,
                                           self.identity, allow_local_source=False)
 
+    def test_reverse_guided_course_projection_refuses_substitution_before_engine(self):
+        ui = self.checkout / "mods/learning-lab/ui.lua"
+        valid = practice.guided_course_lua() + "\n"
+        ui.write_text("-- synthetic prefix\n" + valid + "-- suffix\n", encoding="utf-8")
+        integration.verify_guided_course_projection(self.checkout)
+        for malformed in (valid.replace('runtime_key = "supply"', 'runtime_key = "ratio"'),
+                          valid.replace('requires = {"L-FACTORIO-RATIO-01"}', 'requires = {}'),
+                          valid + valid, valid.split("-- END")[0],
+                          "-- END SCHOOLOPS GUIDED COURSE\n" + valid.split("-- END")[0],
+                          valid.rstrip("\n")):
+            with self.subTest(malformed=malformed):
+                ui.write_text(malformed, encoding="utf-8")
+                with self.assertRaises(integration.IntegrationError):
+                    integration.verify_guided_course_projection(self.checkout)
+        self.lock_path.write_text(json.dumps(dict(self.lock, guided_course_projection="required")),
+                                  encoding="utf-8")
+        with mock.patch.object(integration, "invoke_producer") as producer:
+            report = integration.run_integration(self.checkout, self.root / "bad-course",
+                                                 allow_local_source=True, lock_path=self.lock_path)
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["checks"]["guided_course_contract"], "failed")
+        self.assertEqual(report["checks"]["producer_execution"], "not_run")
+        producer.assert_not_called()
+
     def test_pinned_reverse_refuses_dirty_schoolops_checkout(self):
         # Source binding must fail before invoking Factorio. No private output
         # from a dirty SchoolOps tree is eligible as exact-revision evidence.
