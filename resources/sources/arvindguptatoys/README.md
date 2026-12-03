@@ -59,7 +59,7 @@ python3 -I tools/archive_source.py --archive ~/arvind-archive --batches 0 --git 
 
 ## Store in Google Drive (connector)
 
-The Drive connector uploads one file per call, at most 10 MB. Uploads therefore
+The Drive connector uploads one file per call; a 10 MB request carries about 7.5 MB of file. Uploads therefore
 run in three steps, which can repeat while the crawler keeps fetching:
 
 ```sh
@@ -71,7 +71,7 @@ python3 -I tools/archive_source.py --archive $A --stage $S              # 1. pla
 python3 -I tools/archive_source.py --archive $A --stage $S --mark-stored $S/results-*.jsonl --git push  # 3.
 ```
 
-- **Large files:** files over `--part-mb` (default 9 MiB) are split into pieces named
+- **Large files:** files over `--part-mb` (default 7 MiB) are split into pieces named
   `<name>.part<i>of<n>`. To rejoin them, download all pieces and run
   `cat name.part1of3 name.part2of3 name.part3of3 > name`, then check the result
   against the row's `sha256`.

@@ -407,7 +407,8 @@ def main(argv=None):
     ap.add_argument("--retry-failed", action="store_true")
     ap.add_argument("--stage", type=Path, metavar="DIR",
                     help="write DIR/plan.jsonl (splitting large files into DIR) for connector uploads, then exit")
-    ap.add_argument("--part-mb", type=float, default=9.0, help="largest upload piece for --stage, in MiB")
+    ap.add_argument("--part-mb", type=float, default=7.0,
+                    help="largest upload piece for --stage, in MiB (connector carries ~7.5 MB per call)")
     ap.add_argument("--mark-stored", type=Path, nargs="+", metavar="RESULTS",
                     help='with --stage DIR: JSONL {"url", "ids"} results; record stored rows and free their disk')
     ap.add_argument("--git", choices=("off", "commit", "push"), default="off",
