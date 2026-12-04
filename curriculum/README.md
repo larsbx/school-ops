@@ -70,3 +70,7 @@ The [draft agreements and reported-actions pilot](islamic-studies/grade-4-agreem
 ## Grade 5 language — clause and faithful-summary pilot (unregistered)
 
 The [draft clause and faithful-summary pilot](language/grade-5-clause-summary-pilot/README.md) extends sentence structure, conditional meaning, faithful compression and audience-specific notices through original fictional texts, separate prerequisite/recheck, guided, exit and exposed reference tasks and complete keys. The [Grade 5 language planning scaffold](scaffolds/grade-5/language.md) remains not ready; no canonical course or assessment, adopted schedule or learner mastery is asserted. Islamic studies retains qualified religious-source, translation, hadith and fiqh review across K–12.
+
+## Grade 5 reasoning — evidence lineages and diagnostic trees (unregistered)
+
+The [draft evidence-lineage and diagnostic-tree pilot](reasoning/grade-5-evidence-trees-pilot/README.md) authors four Trivium episodes, concrete entry/rechecks, guided and exposed reference tasks with separate keys. Fictional records and finite exact test tables support source-lineage reasoning and worst-case comparisons. The [Grade 5 reasoning scaffold](scaffolds/grade-5/reasoning.md) remains not ready. No course or assessment IDs, approved instruction or learner evidence. Islamic studies remains subject to qualified religious-source, translation, hadith and fiqh review.
