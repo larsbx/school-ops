@@ -450,6 +450,8 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
                                           self.identity, allow_local_source=False)
 
     def test_reverse_guided_course_projection_refuses_substitution_before_engine(self):
+        from tools import factorio_practice as practice
+
         ui = self.checkout / "mods/learning-lab/ui.lua"
         valid = practice.guided_course_lua() + "\n"
         ui.write_text("-- synthetic prefix\n" + valid + "-- suffix\n", encoding="utf-8")
