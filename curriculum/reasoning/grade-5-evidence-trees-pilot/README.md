@@ -16,6 +16,7 @@ This bounded increment develops all three investigations in the [Grade 5 plannin
 - [Entry probes and later rechecks](entry-learner.md) and [teacher routes](entry-teacher.md).
 - [Fictional evidence and test packets](packets.md), [teaching sequence](lessons.md), [guided practice and exits](practice-learner.md) and [separate teacher key](practice-teacher.md).
 - [Exposed reference rehearsal](reference-learner.md) and [separate reference key and criteria](reference-teacher.md). Use new reviewed private parallel forms for actual independent assessment; public items do not establish mastery.
+- [Private draft assessment generator](../../../docs/grade5-reasoning-form-generator.md), with exact replay and separate component criteria; independent review and readiness decisions remain outstanding.
 
 Provide labeled cards or accessible linear tables, paper, blank branching strips, pencil or AAC. Read each row including its header and every record origin; offer large print, tactile labeled branches or dictated paths. A scribe records the learner's decisions without choosing branches or supplying conclusions. Never encode outcomes by color alone. During exits remove worked solutions, not access supports. No speed or handwriting criterion.
 
