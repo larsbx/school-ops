@@ -17,6 +17,34 @@
 
 The mod uses actual Factorio inventory counts; the answer choices alone cannot complete the in-world task. Negative cases include unevenly loaded crates, unrelated items, incorrect reserve count and removing plates after completion but before export. Content/build-bound checkpoints reset on mismatch. A reset does not mint new stock, and a missing saved chest blocks reissuance.
 
+## Gameplay-to-objective progression (draft)
+
+The Factorio learning panel now projects **three practice objectives from the live
+game state**. These are not SchoolOps grades or authenticated student records.
+
+1. **World/Logic:** physically distribute 17 iron plates as four in each of
+   three distinct shipping crates, with five in reserve. The mod checks actual
+   entities, inventory contents, saved station identities and positions.
+2. **Arithmetic/Logic:** after the world condition passes, explain the
+   multiplication and subtraction. The answer checkpoint is not reachable by
+   choosing answers before the physical shipment is valid.
+3. **Vocabulary/Grammar:** explain the meaning of *reserve* after passing the
+   arithmetic checkpoint. Rechecking the world condition remains mandatory.
+
+The mod displays each objective as pending or done; a removed plate or altered
+station makes **all three objectives show pending**, even if an old question
+checkpoint was stored. Reopening the panel invalidates stale completion,
+and exporting requires a fresh physical validation. The objective display
+is a read-only projection, not an extra source of truth or evidence of
+teacher approval.
+
+This implements a small Trivium progression with actual world activity.
+A later course orchestrator may compose multiple such activities, but the
+existing four-field, unsigned practice receipt cannot prove a specific learner
+or authorize an assignment/grade/provider-mastery write. Neither a completed
+panel nor a catalog manifest is approval for classroom teaching or external
+content reuse.
+
 ## Draft receipt classification
 
 The local inspector accepts **only** the exact four-field claim in [activity.json](activity.json), using the already-defined `schoolops.factorio.practice.v1` schema. The producer path is `script-output/schoolops/factory-supply-order.json`.
@@ -29,3 +57,24 @@ python3 -m unittest discover -s tests -p test_factorio_practice.py -v
 This metadata registration **does not prove** the game produced the receipt. The existing compatibility lock still selects Factorio PR #7 and currently verifies the earlier smelting and Ratio Loading Bay receipts only. A later exact-head candidate run must prove producer runtime, save/reload, genuine exported bytes and SchoolOps classification before a new compatibility pin is accepted. Do not treat a synthetic fixture as engine evidence.
 
 The receipt is unsigned, editable and replayable. Successful inspection returns `unverified_practice_completion_claim`, *not* assignment completion, grade, learner record, provider mastery or authenticated teacher evidence. No actual learner names, credentials, private observations, account or provider content are included. Both original exercise and written content remain draft pending owner pedagogy, accessibility and class acceptance. A manifest does not authorize reuse of outside content.
+
+## Production-fed supply order (new draft candidate)
+
+The next producer candidate adds an optional physical handoff from the observed
+smelting furnace to a new Factory Supply Order. After the smelting reasoning
+checkpoint, smelt 17 iron plates and keep them in the output. The guided
+course can transfer those 17 from the furnace output to the reserve chest
+instead of creating a separate fixture stock. Then load three crates with four
+each and retain five, using the same arithmetic and vocabulary checkpoints.
+The ratio exercise still uses an independent stock; this is a partial material
+chain, not a continuous three-activity production pipeline.
+
+The handoff is a local, historical transfer of fungible items from the observed
+furnace output. It does not authenticate the individual origin of each item,
+the learner, the save, or a provider record. A blocked station, insufficient
+output, foreign surface, changed checkpoint or previously issued order must
+not cause a second stock issue. Old standalone orders are not relabelled as
+production-fed. The four-field practice receipt and independent teacher review
+boundary remain unchanged. New engine and reload evidence must pass before the
+producer lock is advanced; the existing locked producer does not implement
+this handoff.

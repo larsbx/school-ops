@@ -32,6 +32,35 @@ class FactorioPracticeTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "receipt.json"
 
+    def test_guided_course_projection_refuses_unsupported_metadata(self):
+        from tools import factorio_practice as practice
+        import copy
+        root = self.path.parent / "course"
+        target = root / practice.COURSE_PATH
+        target.parent.mkdir(parents=True)
+        original = practice.load_guided_course()
+        target.write_text(json.dumps(original), encoding="utf-8")
+        self.assertEqual(practice.guided_course_lua(root), practice.guided_course_lua())
+        self.assertIn('runtime_key = "supply"', practice.guided_course_lua(root))
+        variants = []
+        for field, value in (("status", "approved"), ("content_kind", "provider_export")):
+            variants.append(dict(original, **{field: value}))
+        variants.append(dict(original, provider_reuse_authorized=True))
+        variants.append(dict(original, steps=list(reversed(original["steps"]))))
+        changed = copy.deepcopy(original)
+        changed["steps"][2]["requires"] = []
+        variants.append(changed)
+        changed = copy.deepcopy(original)
+        changed["steps"][0]["runtime_key"] = "unknown"
+        variants.append(changed)
+        for variant in variants:
+            target.write_text(json.dumps(variant), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                practice.guided_course_lua(root)
+        target.write_text('{"status":"draft","status":"draft"}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            practice.guided_course_lua(root)
+
     def test_registered_receipts_return_only_draft_practice_claims(self):
         cases = (
             (SMELTING, "R-FACTORIO-001", "curriculum/pilots/factorio/README.md"),
@@ -285,7 +314,11 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
         for name in ("real_engine_supply", "supply_reload_active",
                      "supply_reload_complete", "supply_reissue_guard",
                      "supply_blocked_preflight", "supply_station_identity", "supply_station_reload",
-                     "supply_reload_content_binding", "actual_supply_receipt"):
+                     "supply_reload_content_binding", "supply_checkpoint_revalidation",
+                     "supply_answer_key_binding",
+                     "supply_prompt_station_binding", "supply_objective_progression",
+                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation",
+                     "actual_supply_receipt"):
             self.report["checks"][name] = {"status": "passed", "evidence": "synthetic parser fixture"}
         self.write_report()
         verified = self.validate()
@@ -315,7 +348,10 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
             self.validate()
         self.report["checks"]["supply_reissue_guard"]["status"] = "passed"
         for name in ("supply_blocked_preflight", "supply_station_identity",
-                     "supply_station_reload", "supply_reload_content_binding"):
+                     "supply_station_reload", "supply_reload_content_binding",
+                     "supply_checkpoint_revalidation", "supply_answer_key_binding",
+                     "supply_prompt_station_binding", "supply_objective_progression",
+                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation"):
             with self.subTest(gate=name):
                 self.report["checks"][name]["status"] = "not_run"
                 self.write_report()
@@ -328,6 +364,20 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
                 with self.assertRaises(integration.IntegrationError):
                     self.validate()
                 self.report["checks"][name] = saved
+        for name in ("supply_checkpoint_revalidation", "supply_answer_key_binding",
+                     "supply_prompt_station_binding", "supply_objective_progression",
+                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation"):
+            gate = self.report["checks"][name]
+            for evidence in ("", None, 0):
+                with self.subTest(gate=name, evidence=evidence):
+                    gate["evidence"] = evidence
+                    self.write_report()
+                    with self.assertRaisesRegex(integration.IntegrationError,
+                                                "candidate supply engine gate did not pass: " + name):
+                        self.validate()
+            gate["evidence"] = "synthetic parser fixture"
+        self.write_report()
+        self.assertIn("supply_candidate", self.validate()["receipts"])
         payload.write_text(json.dumps(dict(SUPPLY, learner_id="private-value")), encoding="utf-8")
         self.report["artifacts"]["receipts"]["supply_unregistered"]["sha256"] = integration.sha256(payload)
         self.write_report()
@@ -398,6 +448,32 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
         with self.assertRaisesRegex(integration.IntegrationError, "official Factorio archive"):
             integration.validate_producer(self.producer, self.checkout, self.lock,
                                           self.identity, allow_local_source=False)
+
+    def test_reverse_guided_course_projection_refuses_substitution_before_engine(self):
+        from tools import factorio_practice as practice
+
+        ui = self.checkout / "mods/learning-lab/ui.lua"
+        valid = practice.guided_course_lua() + "\n"
+        ui.write_text("-- synthetic prefix\n" + valid + "-- suffix\n", encoding="utf-8")
+        integration.verify_guided_course_projection(self.checkout)
+        for malformed in (valid.replace('runtime_key = "supply"', 'runtime_key = "ratio"'),
+                          valid.replace('requires = {"L-FACTORIO-RATIO-01"}', 'requires = {}'),
+                          valid + valid, valid.split("-- END")[0],
+                          "-- END SCHOOLOPS GUIDED COURSE\n" + valid.split("-- END")[0],
+                          valid.rstrip("\n")):
+            with self.subTest(malformed=malformed):
+                ui.write_text(malformed, encoding="utf-8")
+                with self.assertRaises(integration.IntegrationError):
+                    integration.verify_guided_course_projection(self.checkout)
+        self.lock_path.write_text(json.dumps(dict(self.lock, guided_course_projection="required")),
+                                  encoding="utf-8")
+        with mock.patch.object(integration, "invoke_producer") as producer:
+            report = integration.run_integration(self.checkout, self.root / "bad-course",
+                                                 allow_local_source=True, lock_path=self.lock_path)
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["checks"]["guided_course_contract"], "failed")
+        self.assertEqual(report["checks"]["producer_execution"], "not_run")
+        producer.assert_not_called()
 
     def test_pinned_reverse_refuses_dirty_schoolops_checkout(self):
         # Source binding must fail before invoking Factorio. No private output

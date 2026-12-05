@@ -17,9 +17,9 @@ import subprocess
 import sys
 
 try:
-    from .factorio_practice import inspect_receipt, unique_fields
+    from .factorio_practice import guided_course_lua, inspect_receipt, unique_fields
 except ImportError:
-    from factorio_practice import inspect_receipt, unique_fields
+    from factorio_practice import guided_course_lua, inspect_receipt, unique_fields
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +50,8 @@ RECEIPTS = {
 SCHOOL_SOURCE_PATHS = (
     "tools/verify_factorio_integration.py", "tools/factorio_practice.py",
     "tools/factorio_integration.lock.json",
+    "curriculum/pilots/factorio/guided-course.json",
+    "tests/test_factorio_practice.py",
     "curriculum/pilots/factorio/activity.json",
     "curriculum/pilots/factorio/ratio-loading-bay/activity.json",
     "curriculum/pilots/factorio/factory-supply-order/activity.json",
@@ -116,6 +118,8 @@ def load_lock(path=LOCK_PATH, *, allow_local_source=False):
             "unsupported engine archive digest")
     require(lock.get("mod_version") == "0.3.0", "unsupported mod lock")
     require(lock.get("producer_schema") == "schoolops.factorio.acceptance.v1", "unsupported producer schema")
+    if "guided_course_projection" in lock:
+        require(lock["guided_course_projection"] == "required", "unknown guided course lock policy")
     hashes = lock.get("source_hashes")
     require(type(hashes) is dict, "source hashes must be an object")
     require(all(type(name) is str and digest_string(value) for name, value in hashes.items()),
@@ -254,7 +258,11 @@ def validate_producer(output, checkout, lock, identity, *, allow_local_source=Fa
         for name in ("real_engine_supply", "supply_reload_active",
                      "supply_reload_complete", "supply_reissue_guard",
                      "supply_blocked_preflight", "supply_station_identity", "supply_station_reload",
-                     "supply_reload_content_binding", "actual_supply_receipt"):
+                     "supply_reload_content_binding", "supply_checkpoint_revalidation",
+                     "supply_answer_key_binding",
+                     "supply_prompt_station_binding", "supply_objective_progression",
+                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation",
+                     "actual_supply_receipt"):
             gate = checks.get(name)
             require(type(gate) is dict and gate.get("status") == "passed"
                     and type(gate.get("evidence")) is str and bool(gate["evidence"]),
@@ -278,6 +286,20 @@ def validate_producer(output, checkout, lock, identity, *, allow_local_source=Fa
             "producer_source_hashes": hashes, "engine": engine,
             "gui_handler_evidence": "simulated_lua",
             "receipts": inspected, "package_sha256": sha256(package)}
+
+
+def verify_guided_course_projection(checkout):
+    """Independently compare the SchoolOps contract to exact embedded Lua bytes."""
+    expected = guided_course_lua() + "\n"
+    source = local_file(checkout, "mods/learning-lab/ui.lua").read_bytes().decode("utf-8")
+    begin, end = "-- BEGIN SCHOOLOPS GUIDED COURSE", "-- END SCHOOLOPS GUIDED COURSE"
+    require(source.count(begin) == 1 and source.count(end) == 1,
+            "guided course projection must have unique delimiters")
+    start = source.index(begin)
+    finish = source.index(end)
+    require(start < finish and (start == 0 or source[start - 1] == "\n")
+            and source[start:finish + len(end) + 1] == expected,
+            "guided course projection differs from the validated SchoolOps contract")
 
 
 def invoke_producer(checkout, output):
@@ -327,6 +349,8 @@ def run_integration(checkout, output, *, allow_local_source=False, lock_path=LOC
     active = "source_binding"
     try:
         lock = load_lock(lock_path, allow_local_source=allow_local_source)
+        if lock.get("guided_course_projection") == "required":
+            report["checks"]["guided_course_contract"] = "not_run"
         identity = verify_source(checkout, lock, allow_local_source=allow_local_source)
         report["factorio_source"] = identity
         schoolops_identity = git_identity(REPO_ROOT)
@@ -337,12 +361,19 @@ def run_integration(checkout, output, *, allow_local_source=False, lock_path=LOC
         report["schoolops_source"] = schoolops_identity
         report["schoolops_source_hashes"] = {name: sha256(local_file(REPO_ROOT, name)) for name in SCHOOL_SOURCE_PATHS}
         report["checks"][active] = "passed"
+        if lock.get("guided_course_projection") == "required":
+            active = "guided_course_contract"
+            verify_guided_course_projection(checkout)
+            report["checks"][active] = "passed"
         active = "producer_execution"
         invoke_producer(checkout, output / "producer")
         report["checks"][active] = "passed"
         require(git_identity(checkout) == identity, "source identity changed during execution")
         require(git_identity(REPO_ROOT) == schoolops_identity,
                 "SchoolOps checkout changed during producer execution")
+        if lock.get("guided_course_projection") == "required":
+            active = "guided_course_contract"
+            verify_guided_course_projection(checkout)
         active = "receipt_compatibility"
         report["verification"] = validate_producer(output / "producer", checkout, lock, identity,
                                                    allow_local_source=allow_local_source)

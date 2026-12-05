@@ -21,6 +21,42 @@ If the explanation is incomplete, model two pairs with counters and ask for a
 new prediction with three. The game checks production and two questions.
 Staff can observe the explanation separately.
 
+## Guided practice course (draft candidate)
+
+The Factorio panel can guide the learner through three existing original activities
+without adding a canonical curriculum unit or copying Grade 2 material:
+
+| Course step | Gameplay and reasoning | Prerequisite |
+| --- | --- | --- |
+| From ore to plate | Observe actual smelting, then answer counting and input questions. | None |
+| [Ratio Loading Bay](ratio-loading-bay/README.md) | Load six iron and nine copper plates, then explain the common multiplier. | Completed content-bound smelting checkpoint |
+| [Factory Supply Order](factory-supply-order/README.md) | Allocate 17 plates as three distinct crates of four and five in reserve; answer arithmetic and vocabulary. | Completed and currently valid ratio shipment |
+
+The guided course button opens the first incomplete step. Course credit is a
+prefix of the sequence, not a stored fourth completion flag. Standalone
+activities remain available; a completed later activity does not establish
+course credit ahead of an incomplete prerequisite. At panel interaction,
+the mod revalidates logistics inventories and content-bound answer checkpoints.
+Invalidating an earlier step removes subsequent *course credit*; it does not
+erase a separate valid activity checkpoint. Restoring a shipment after an
+observed invalidation requires fresh inspection and answers.
+
+Smelting records a historical actual production observation; it does not
+require finished plates to remain in the furnace indefinitely. The guided
+course is not a connected material supply chain: the two logistics stations
+use their original independent stocks. The draft [guided-course.json](guided-course.json) is the SchoolOps source of
+the ordered runtime projection. Run `python3 tools/factorio_practice.py
+--guided-course-lua` from the repository root to reproduce the Lua block;
+Factorio candidate acceptance compares it byte-for-byte with the embedded
+runtime table. This is build-time synchronization, not a network fetch. No new course receipt, learner record, mastery claim or teaching
+approval is introduced. Grammar, logic and arithmetic are practiced in the
+existing activities; rhetoric and teacher review remain separate.
+
+The candidate needs actual engine prefix and save/reload evidence as well as
+the ordinary three-receipt acceptance. Until the compatibility lock is
+advanced after testing, this describes a draft candidate, not the currently
+pinned producer.
+
 ## Practice receipt
 
 Follow the [Factorio guide](https://github.com/larsbx/factorio-mods/pull/6) in a

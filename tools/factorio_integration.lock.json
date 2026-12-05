@@ -1,14 +1,14 @@
 {
   "schema": "schoolops.factorio.integration-lock.v1",
   "repository": "larsbx/factorio-mods",
-  "revision": "15a671b51615e665e34e42b2ae9aa3e8e33ee058",
+  "revision": "9cdaaf40bbace4ab8f4e0186c9ceb6dbed1ea518",
   "source_status": "pinned",
   "factorio_version": "2.0.77",
   "factorio_archive_sha256": "c4efc11529f74d37c96933e291e0db73fd9f5aa4738913d9301b24680b3e947f",
   "mod_version": "0.3.0",
   "producer_schema": "schoolops.factorio.acceptance.v1",
   "source_hashes": {
-    ".github/workflows/learning-lab.yml": "1f87bba73d34e04c074aeb39da47e306ce356e93cb30a88dab9ac7d6b083f806",
+    ".github/workflows/learning-lab.yml": "33d9f8168c5878a9e0b77fbd7e5550dcda150b4d0bf66ec049b3b2e09787675e",
     ".gitignore": "60d7f603995b06add04d80d91fd29e438428213e0f727057e378ac5892163c01",
     "docs/learning-lab-automation.md": "45b69f6da3c6c574a380d57a222da548f3818af7a4d941818376a6dbb8e9e135",
     "mod.py": "4cb8a44b5c23f34b0ef5d259341b4441d5e13ce7c7ad3355848591ef2cb0c29f",
@@ -20,17 +20,18 @@
     "mods/learning-lab/lesson.lua": "70f793e5c0ee321e6a43dda4e89c250ad7a31b53c7ac53412bd69fb36cfa5fb6",
     "mods/learning-lab/locale/en/locale.cfg": "3b6b5778367b70c575c547e645c3a43896d56135692d1d75eada2dff35adcfae",
     "mods/learning-lab/progress_binding.lua": "4db9b6ad9e5e9967cc6ef4437e1d8feba7fe1589efd42b2c3c41353eccf6ac1f",
-    "mods/learning-lab/ratio_bay.lua": "83db2bb5abe9126a04ce1f58d88fb421a81451cf4e80c242c86d65a46ff87cce",
-    "mods/learning-lab/supply_order.lua": "338299037e02357ca6dbfe174364b7beb7432f56ba90f26c731fe88afad2356a",
-    "mods/learning-lab/ui.lua": "8eb0d8f29fcdd02ce530b3df02215c5db3d5e927c427105172278557f9f7d369",
-    "tests/learning_lab_reload.py": "e9ea726460b66648276fbb857dab300fc2013c06995245086ef5654737ee3160",
-    "tests/learning-lab-ui.lua": "6c8d1b03c8bcac0f24db55d6ae2867467c7fcdd753764dd088be032ec254be7b",
-    "tests/learning-lab.lua": "733269e047be9ccb8e8f13aec1ee2bf5d5d03efedb16371819ff1d7b887fea50",
-    "tests/ratio_reload.lua": "afdb37cd0d66e1ac70e4a813c6cd99f86cff6a0b87faaf494c31726569ac0998",
+    "mods/learning-lab/ratio_bay.lua": "bce2bfe351674716cdb4a6d23516aba39dd821663f7fd7b2b64a85b38dab662d",
+    "mods/learning-lab/supply_order.lua": "4c547a32c309f76e0422bc367935e82cbf72de7ffd1ad4db685f883a1741d5f7",
+    "mods/learning-lab/ui.lua": "98a45b8ad65ff510f88d5967224e8731d4baad300ec60ae924e0da24c8d8fd12",
+    "tests/learning_lab_reload.py": "5300b907be11dbeb9111985160c848deb652f2224850eba202ccbc3acbab131d",
+    "tests/learning-lab-ui.lua": "d747a67426ff323b0afb7b146e6be2a540ad991a91059e1883f0450bab5e8a5f",
+    "tests/learning-lab.lua": "f23c240aae4a9a63510f4463baea5bbdbe42ff2dabed2af690b46d4fba938bed",
+    "tests/ratio_reload.lua": "e74d66b9cf22c43bbedb1f4a6ec635d2bfbdb7b7102004ac9267879d6ad920c1",
     "tests/ratio-loading-bay-test.lua": "ef345416da63af4d98cefed5d15f6f8bcddbeec9a72fa6ac08256670c9e136e5",
-    "tests/supply_reload.lua": "046c5869ba8852ba7d01583f8099552119e64acfdaaf559db6b1d86474db807b",
-    "tests/test_learning_lab_tooling.py": "39babea951bd00f3edec2abac41a8eb461da43f6363f4d5c751c47494a2dc56d",
+    "tests/supply_reload.lua": "1bdb659beeb0ce586a5c6a55daaccaa5eb7705d9081b3fc65b71a9259e395620",
+    "tests/test_learning_lab_tooling.py": "3d89aa6a8df0c357fecf4edb058d30993bfc64ff6f6d646c20d6a55715977e26",
     "tools/factorio_runtime.py": "4da1ba36a97d83674f76205611f8b0a59ad2d18b8ab9d6d1228c3be0d8ca1c25",
-    "tools/verify_learning_lab.py": "55af0edd5c317c569dfe447bff021a09508a64eeeafd87e7a31ebd475138b38d"
-  }
+    "tools/verify_learning_lab.py": "0116b0a778f886277da1181f5b21f9f3ad6a070c0ef5b76700a4a37f0118e2ea"
+  },
+  "guided_course_projection": "required"
 }
