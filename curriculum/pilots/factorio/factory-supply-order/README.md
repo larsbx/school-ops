@@ -57,3 +57,24 @@ python3 -m unittest discover -s tests -p test_factorio_practice.py -v
 This metadata registration **does not prove** the game produced the receipt. The existing compatibility lock still selects Factorio PR #7 and currently verifies the earlier smelting and Ratio Loading Bay receipts only. A later exact-head candidate run must prove producer runtime, save/reload, genuine exported bytes and SchoolOps classification before a new compatibility pin is accepted. Do not treat a synthetic fixture as engine evidence.
 
 The receipt is unsigned, editable and replayable. Successful inspection returns `unverified_practice_completion_claim`, *not* assignment completion, grade, learner record, provider mastery or authenticated teacher evidence. No actual learner names, credentials, private observations, account or provider content are included. Both original exercise and written content remain draft pending owner pedagogy, accessibility and class acceptance. A manifest does not authorize reuse of outside content.
+
+## Production-fed supply order (new draft candidate)
+
+The next producer candidate adds an optional physical handoff from the observed
+smelting furnace to a new Factory Supply Order. After the smelting reasoning
+checkpoint, smelt 17 iron plates and keep them in the output. The guided
+course can transfer those 17 from the furnace output to the reserve chest
+instead of creating a separate fixture stock. Then load three crates with four
+each and retain five, using the same arithmetic and vocabulary checkpoints.
+The ratio exercise still uses an independent stock; this is a partial material
+chain, not a continuous three-activity production pipeline.
+
+The handoff is a local, historical transfer of fungible items from the observed
+furnace output. It does not authenticate the individual origin of each item,
+the learner, the save, or a provider record. A blocked station, insufficient
+output, foreign surface, changed checkpoint or previously issued order must
+not cause a second stock issue. Old standalone orders are not relabelled as
+production-fed. The four-field practice receipt and independent teacher review
+boundary remain unchanged. New engine and reload evidence must pass before the
+producer lock is advanced; the existing locked producer does not implement
+this handoff.
