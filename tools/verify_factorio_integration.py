@@ -262,6 +262,7 @@ def validate_producer(output, checkout, lock, identity, *, allow_local_source=Fa
                      "supply_answer_key_binding",
                      "supply_prompt_station_binding", "supply_objective_progression",
                      "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation",
+                     "production_fed_supply", "production_fed_supply_reload",
                      "actual_supply_receipt"):
             gate = checks.get(name)
             require(type(gate) is dict and gate.get("status") == "passed"

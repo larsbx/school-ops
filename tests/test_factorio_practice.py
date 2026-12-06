@@ -318,6 +318,7 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
                      "supply_answer_key_binding",
                      "supply_prompt_station_binding", "supply_objective_progression",
                      "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation",
+                     "production_fed_supply", "production_fed_supply_reload",
                      "actual_supply_receipt"):
             self.report["checks"][name] = {"status": "passed", "evidence": "synthetic parser fixture"}
         self.write_report()
@@ -351,7 +352,8 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
                      "supply_station_reload", "supply_reload_content_binding",
                      "supply_checkpoint_revalidation", "supply_answer_key_binding",
                      "supply_prompt_station_binding", "supply_objective_progression",
-                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation"):
+                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation",
+                     "production_fed_supply", "production_fed_supply_reload"):
             with self.subTest(gate=name):
                 self.report["checks"][name]["status"] = "not_run"
                 self.write_report()
@@ -366,7 +368,8 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
                 self.report["checks"][name] = saved
         for name in ("supply_checkpoint_revalidation", "supply_answer_key_binding",
                      "supply_prompt_station_binding", "supply_objective_progression",
-                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation"):
+                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation",
+                     "production_fed_supply", "production_fed_supply_reload"):
             gate = self.report["checks"][name]
             for evidence in ("", None, 0):
                 with self.subTest(gate=name, evidence=evidence):
