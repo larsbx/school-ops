@@ -109,6 +109,58 @@ def guided_course_lua(root=None):
                        *rows, "}", "-- END SCHOOLOPS GUIDED COURSE"))
 
 
+
+# Versioned extension of the existing guided-course projection. Keep v1 course
+# bytes stable for the independently accepted, older producer lock.
+RATIO_MATERIAL_PATH = PILOT_ROOT / "ratio-material.json"
+KNOWN_RATIO_MATERIAL = {
+    "schema": "schoolops.factorio.ratio-material.v1",
+    "status": "draft",
+    "content_kind": "original_synthetic_fixture",
+    "activity_id": "L-FACTORIO-RATIO-01",
+    "prerequisite_activity_id": "L-FACTORIO-SMELTING-01",
+    "policy": "observed-two-furnace-output-v1",
+    "evidence": "production_handoff_live_balanced_inventory_and_reasoning",
+    "iron_batch": 15,
+    "copper_batch": 15,
+    "reference_iron": 2,
+    "reference_copper": 3,
+    "shipment_total": 15,
+    "raw_iron_ore": 15,
+    "raw_copper_ore": 15,
+    "raw_coal": 6,
+    "raw_furnaces": 1,
+    "raw_burner_inserters": 1,
+}
+
+
+def load_ratio_material(root=None):
+    root = REPO_ROOT if root is None else Path(root)
+    course = load_guided_course(root)
+    with (root / RATIO_MATERIAL_PATH).open("rb") as source:
+        data = source.read(MAX_CATALOG_BYTES + 1)
+    if len(data) > MAX_CATALOG_BYTES:
+        raise ValueError("ratio material contract exceeds size limit")
+    spec = json.loads(data.decode("utf-8"), object_pairs_hook=unique_fields)
+    if (type(spec) is not dict or spec != KNOWN_RATIO_MATERIAL
+            or any(type(spec[k]) is not type(v) for k, v in KNOWN_RATIO_MATERIAL.items())):
+        raise ValueError("ratio material contract differs from supported draft metadata")
+    smelting, ratio, _ = course["steps"]
+    if (ratio["activity_id"] != spec["activity_id"]
+            or smelting["activity_id"] != spec["prerequisite_activity_id"]
+            or ratio["requires"] != [spec["prerequisite_activity_id"]]):
+        raise ValueError("ratio material prerequisites differ from the guided course")
+    return spec
+
+
+def ratio_material_lua(root=None):
+    """Deterministic exact projection; all fields are data, never executable input."""
+    spec = load_ratio_material(root)
+    rows = [f"  {key} = {json.dumps(spec[key])}," for key in KNOWN_RATIO_MATERIAL]
+    return "\n".join(("-- BEGIN SCHOOLOPS RATIO MATERIAL", "local material_spec = {",
+                       *rows, "}", "-- END SCHOOLOPS RATIO MATERIAL"))
+
+
 def inspect_receipt(path):
     with path.open("rb") as source:
         data = source.read(MAX_RECEIPT_BYTES + 1)
@@ -134,15 +186,17 @@ def inspect_receipt(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("receipt", type=Path, nargs="?")
-    parser.add_argument("--guided-course-lua", action="store_true")
+    projection = parser.add_mutually_exclusive_group()
+    projection.add_argument("--guided-course-lua", action="store_true")
+    projection.add_argument("--ratio-material-lua", action="store_true")
     args = parser.parse_args()
-    if args.guided_course_lua:
+    if args.guided_course_lua or args.ratio_material_lua:
         if args.receipt is not None:
             parser.error("choose receipt inspection or course projection")
         try:
-            print(guided_course_lua())
+            print(guided_course_lua() if args.guided_course_lua else ratio_material_lua())
         except (ValueError, OSError, RecursionError) as error:
-            parser.exit(2, f"Invalid guided course ({type(error).__name__}).\n")
+            parser.exit(2, f"Invalid guided course or ratio material contract ({type(error).__name__}).\n")
         return
     if args.receipt is None:
         parser.error("receipt is required")

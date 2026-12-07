@@ -66,8 +66,12 @@ checkpoint, smelt 17 iron plates and keep them in the output. The guided
 course can transfer those 17 from the furnace output to the reserve chest
 instead of creating a separate fixture stock. Then load three crates with four
 each and retain five, using the same arithmetic and vocabulary checkpoints.
-The ratio exercise still uses an independent stock; this is a partial material
-chain, not a continuous three-activity production pipeline.
+The accepted supply producer uses independent ratio stock. The new draft
+ratio candidate creates a separate production-fed batch (15 iron and 15
+copper); 17 more iron plates must remain available for this supply handoff.
+It neither consumes the completed ratio shipment nor counts the same
+furnace output twice. The existing supply acceptance and standalone
+practice behavior remain unchanged.
 
 The handoff is a local, historical transfer of fungible items from the observed
 furnace output. It does not authenticate the individual origin of each item,
@@ -76,5 +80,6 @@ output, foreign surface, changed checkpoint or previously issued order must
 not cause a second stock issue. Old standalone orders are not relabelled as
 production-fed. The four-field practice receipt and independent teacher review
 boundary remain unchanged. New engine and reload evidence must pass before the
-producer lock is advanced; the existing locked producer does not implement
-this handoff.
+producer lock is advanced. The current accepted lock already contains the
+production-fed supply handoff; it is not yet a lock for the new ratio
+material contract.

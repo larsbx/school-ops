@@ -29,12 +29,12 @@ without adding a canonical curriculum unit or copying Grade 2 material:
 | Course step | Gameplay and reasoning | Prerequisite |
 | --- | --- | --- |
 | From ore to plate | Observe actual smelting, then answer counting and input questions. | None |
-| [Ratio Loading Bay](ratio-loading-bay/README.md) | Load six iron and nine copper plates, then explain the common multiplier. | Completed content-bound smelting checkpoint |
+| [Ratio Loading Bay](ratio-loading-bay/README.md) | Produce both metals, transfer real furnace output to staging, transport a 15-plate proportional shipment, retain the remaining stock, and explain the common multiplier. | Completed content-bound smelting checkpoint |
 | [Factory Supply Order](factory-supply-order/README.md) | Allocate 17 plates as three distinct crates of four and five in reserve; answer arithmetic and vocabulary. | Completed and currently valid ratio shipment |
 
 The guided course button opens the first incomplete step. Course credit is a
 prefix of the sequence, not a stored fourth completion flag. Standalone
-activities remain available; a completed later activity does not establish
+supply practice and ordinary gameplay remain available; a completed later activity does not establish
 course credit ahead of an incomplete prerequisite. At panel interaction,
 the mod revalidates logistics inventories and content-bound answer checkpoints.
 Invalidating an earlier step removes subsequent *course credit*; it does not
@@ -42,18 +42,28 @@ erase a separate valid activity checkpoint. Restoring a shipment after an
 observed invalidation requires fresh inspection and answers.
 
 Smelting records a historical actual production observation; it does not
-require finished plates to remain in the furnace indefinitely. The guided
-course is not a connected material supply chain: the two logistics stations
-use their original independent stocks. The draft [guided-course.json](guided-course.json) is the SchoolOps source of
-the ordered runtime projection. Run `python3 tools/factorio_practice.py
---guided-course-lua` from the repository root to reproduce the Lua block;
-Factorio candidate acceptance compares it byte-for-byte with the embedded
-runtime table. This is build-time synchronization, not a network fetch. No new course receipt, learner record, mastery claim or teaching
+require finished plates to remain in the furnace indefinitely. The accepted
+producer lock still has independent ratio stock. The new draft candidate
+uses two real furnace outputs for ratio and the existing production-fed
+supply handoff. Ratio dispatch and staging are separate from supply crates
+and reserve; 15 iron plates for ratio plus 17 for supply are distinct debits
+of the observed iron furnace, with 15 copper plates produced separately.
+Standalone supply retains its original independent practice route.
+
+The draft [guided-course.json](guided-course.json) remains the ordered
+runtime projection for the accepted producer. The additive draft
+[ratio-material.json](ratio-material.json) binds the ratio step to actual
+two-furnace handoff, conserved inventories and reasoning, without changing
+the accepted v1 course or lock. Run `python3 tools/factorio_practice.py
+--guided-course-lua` and `python3 tools/factorio_practice.py --ratio-material-lua`
+from the repository root to reproduce the two Lua blocks; candidate
+acceptance compares them byte-for-byte with the embedded runtime tables. This is build-time synchronization, not a network fetch. No new course receipt, learner record, mastery claim or teaching
 approval is introduced. Grammar, logic and arithmetic are practiced in the
 existing activities; rhetoric and teacher review remain separate.
 
-The candidate needs actual engine prefix and save/reload evidence as well as
-the ordinary three-receipt acceptance. Until the compatibility lock is
+The candidate needs actual production, native inserter transport, conserved
+staging balances, prefix and save/reload evidence, and the independent formal
+and Lua model checks as well as the ordinary three-receipt acceptance. Until the compatibility lock is
 advanced after testing, this describes a draft candidate, not the currently
 pinned producer.
 
