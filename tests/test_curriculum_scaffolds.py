@@ -746,6 +746,78 @@ class Grade5ClauseSummaryDraftTests(unittest.TestCase):
         self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
 
 
+class Grade5EvidenceTreesDraftTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/reasoning/grade-5-evidence-trees-pilot"
+
+    def test_partitions_and_worst_case(self):
+        for name, labels, expected in (
+            ("packets.md", "ABCD", (3, 3, 2, 1)),
+            ("reference-learner.md", "UVWZ", (3, 3, 1, 2)),
+        ):
+            body = (self.PILOT / name).read_text(encoding="utf-8")
+            rows = re.findall(r"^\| ([A-Z]) \| (yes|no) \| (yes|no) \| (yes|no) \|$", body, re.M)
+            self.assertEqual(list(labels), [row[0] for row in rows])
+            self.assertEqual(4, len({tuple(row[1:3]) for row in rows}))
+            self.assertEqual({"yes", "no"}, {row[1] for row in rows})
+            self.assertEqual(1, sum(row[3] == "yes" for row in rows))
+            slow = []
+            for label, first, second, third in rows:
+                fast_leaf = [row[0] for row in rows if row[1:3] == (first, second)]
+                self.assertEqual([label], fast_leaf)
+                if third == "yes":
+                    candidates = [row[0] for row in rows if row[3] == third]
+                    count = 1
+                else:
+                    candidates = [row[0] for row in rows if row[3] == third and row[1] == first]
+                    count = 2
+                    if len(candidates) > 1:
+                        candidates = [row[0] for row in rows if row[3] == third
+                                      and row[1:3] == (first, second)]
+                        count = 3
+                self.assertEqual([label], candidates)
+                slow.append(count)
+            self.assertEqual(expected, tuple(slow))
+            self.assertEqual(3, max(slow))
+            self.assertFalse(any(row[1] == "yes" and row[3] == "yes" for row in rows))
+            for column in range(1, 4):
+                self.assertLess(len({row[column] for row in rows}), len(rows))
+        key = (self.PILOT / "reference-teacher.md").read_text(encoding="utf-8")
+        for token in ("U=3,V=3,W=1,Z=2", "leaves Z", "no tile", "without frequencies"):
+            self.assertIn(token, key)
+
+    def test_task_pairs_links_and_scope(self):
+        for learner, teacher, groups in (
+            ("entry-learner.md", "entry-teacher.md", (("E", 4), ("R", 4))),
+            ("practice-learner.md", "practice-teacher.md", (("G", 8), ("X", 4))),
+            ("reference-learner.md", "reference-teacher.md", (("S", 10),)),
+        ):
+            prompts = (self.PILOT / learner).read_text(encoding="utf-8")
+            answers = (self.PILOT / teacher).read_text(encoding="utf-8")
+            expected = {f"{prefix}{i}" for prefix, count in groups for i in range(1, count + 1)}
+            actual = re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", prompts, re.M)
+            keyed = re.findall(r"^\| ([ERGXS]\d+) \|", answers, re.M)
+            self.assertEqual(expected, set(actual))
+            self.assertEqual(expected, set(keyed))
+            self.assertEqual(len(expected), len(actual))
+            self.assertEqual(len(expected), len(keyed))
+            self.assertNotRegex(prompts, r"\]\([^)]*teacher[^)]*\)")
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for dest in re.findall(r"\]\(([^)]+)\)", body):
+                if not dest.startswith(("http:", "https:", "#")):
+                    self.assertTrue((path.parent / dest.split("#")[0]).resolve().is_file(), dest)
+        episodes = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4, len(episodes))
+        for episode in episodes:
+            self.assertEqual(25, sum(map(int, re.findall(r"\| (\d+) \|$", episode, re.M))))
+            for art in ("Grammar:", "Logic:", "Rhetoric:"):
+                self.assertIn(art, episode)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-5/reasoning.md"):
+            self.assertIn("grade-5-evidence-trees-pilot/README.md", path.read_text(encoding="utf-8"))
+        self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
+
+
 class Grade5SkyPositionDraftTests(unittest.TestCase):
     PILOT = ROOT / "curriculum/astronomy/grade-5-sky-position-pilot"
 

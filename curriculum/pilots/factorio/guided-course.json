@@ -1,0 +1,35 @@
+{
+  "schema": "schoolops.factorio.guided-course.v1",
+  "status": "draft",
+  "content_kind": "original_synthetic_fixture",
+  "steps": [
+    {
+      "activity_id": "L-FACTORIO-SMELTING-01",
+      "resource_id": "R-FACTORIO-001",
+      "runtime_key": "smelting",
+      "label": "Smelting",
+      "evidence": "historical_production_and_reasoning",
+      "requires": []
+    },
+    {
+      "activity_id": "L-FACTORIO-RATIO-01",
+      "resource_id": "R-FACTORIO-002",
+      "runtime_key": "ratio",
+      "label": "Ratio Loading",
+      "evidence": "live_inventory_and_reasoning",
+      "requires": [
+        "L-FACTORIO-SMELTING-01"
+      ]
+    },
+    {
+      "activity_id": "L-FACTORIO-SUPPLY-01",
+      "resource_id": "R-FACTORIO-003",
+      "runtime_key": "supply",
+      "label": "Supply Order",
+      "evidence": "live_inventory_and_reasoning",
+      "requires": [
+        "L-FACTORIO-RATIO-01"
+      ]
+    }
+  ]
+}

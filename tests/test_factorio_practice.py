@@ -32,6 +32,76 @@ class FactorioPracticeTest(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "receipt.json"
 
+    def test_guided_course_projection_refuses_unsupported_metadata(self):
+        from tools import factorio_practice as practice
+        import copy
+        root = self.path.parent / "course"
+        target = root / practice.COURSE_PATH
+        target.parent.mkdir(parents=True)
+        original = practice.load_guided_course()
+        target.write_text(json.dumps(original), encoding="utf-8")
+        self.assertEqual(practice.guided_course_lua(root), practice.guided_course_lua())
+        self.assertIn('runtime_key = "supply"', practice.guided_course_lua(root))
+        variants = []
+        for field, value in (("status", "approved"), ("content_kind", "provider_export")):
+            variants.append(dict(original, **{field: value}))
+        variants.append(dict(original, provider_reuse_authorized=True))
+        variants.append(dict(original, steps=list(reversed(original["steps"]))))
+        changed = copy.deepcopy(original)
+        changed["steps"][2]["requires"] = []
+        variants.append(changed)
+        changed = copy.deepcopy(original)
+        changed["steps"][0]["runtime_key"] = "unknown"
+        variants.append(changed)
+        for variant in variants:
+            target.write_text(json.dumps(variant), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                practice.guided_course_lua(root)
+        target.write_text('{"status":"draft","status":"draft"}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            practice.guided_course_lua(root)
+
+    def test_ratio_material_contract_refuses_substitution_and_authority_promotion(self):
+        from tools import factorio_practice as practice
+        root = self.path.parent / "ratio-contract"
+        course_path = root / practice.COURSE_PATH
+        course_path.parent.mkdir(parents=True)
+        course = practice.load_guided_course()
+        course_path.write_text(json.dumps(course), encoding="utf-8")
+        target = root / practice.RATIO_MATERIAL_PATH
+        spec = practice.load_ratio_material()
+        target.write_text(json.dumps(spec), encoding="utf-8")
+        self.assertEqual(practice.ratio_material_lua(root), practice.ratio_material_lua())
+        self.assertIn('policy = "observed-two-furnace-output-v1"', practice.ratio_material_lua(root))
+        self.assertIn("iron_batch = 15", practice.ratio_material_lua(root))
+        for field, value in (
+            ("status", "ready"), ("content_kind", "provider_export"),
+            ("prerequisite_activity_id", "L-FACTORIO-SUPPLY-01"),
+            ("activity_id", "L-FACTORIO-SUPPLY-01"),
+            ("policy", "independent-stock"), ("iron_batch", 6),
+            ("copper_batch", 9), ("shipment_total", 14),
+            ("reference_copper", 2), ("raw_furnaces", True),
+            ("raw_furnaces", 1.0), ("raw_burner_inserters", 0),
+            ("evidence", "verified_mastery"),
+        ):
+            with self.subTest(field=field, value=value):
+                target.write_text(json.dumps(dict(spec, **{field: value})), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    practice.ratio_material_lua(root)
+        for bad in (dict(spec, provider_reuse_approved=True),
+                    {k: v for k, v in spec.items() if k != "policy"}):
+            target.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                practice.ratio_material_lua(root)
+        target.write_text(json.dumps(spec)[:-1] + ', "status": "draft"}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            practice.ratio_material_lua(root)
+        target.write_text(json.dumps(spec), encoding="utf-8")
+        course["steps"][1]["requires"] = []
+        course_path.write_text(json.dumps(course), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            practice.ratio_material_lua(root)
+
     def test_registered_receipts_return_only_draft_practice_claims(self):
         cases = (
             (SMELTING, "R-FACTORIO-001", "curriculum/pilots/factorio/README.md"),
@@ -285,7 +355,12 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
         for name in ("real_engine_supply", "supply_reload_active",
                      "supply_reload_complete", "supply_reissue_guard",
                      "supply_blocked_preflight", "supply_station_identity", "supply_station_reload",
-                     "supply_reload_content_binding", "actual_supply_receipt"):
+                     "supply_reload_content_binding", "supply_checkpoint_revalidation",
+                     "supply_answer_key_binding",
+                     "supply_prompt_station_binding", "supply_objective_progression",
+                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation",
+                     "production_fed_supply", "production_fed_supply_reload",
+                     "actual_supply_receipt"):
             self.report["checks"][name] = {"status": "passed", "evidence": "synthetic parser fixture"}
         self.write_report()
         verified = self.validate()
@@ -315,7 +390,11 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
             self.validate()
         self.report["checks"]["supply_reissue_guard"]["status"] = "passed"
         for name in ("supply_blocked_preflight", "supply_station_identity",
-                     "supply_station_reload", "supply_reload_content_binding"):
+                     "supply_station_reload", "supply_reload_content_binding",
+                     "supply_checkpoint_revalidation", "supply_answer_key_binding",
+                     "supply_prompt_station_binding", "supply_objective_progression",
+                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation",
+                     "production_fed_supply", "production_fed_supply_reload"):
             with self.subTest(gate=name):
                 self.report["checks"][name]["status"] = "not_run"
                 self.write_report()
@@ -328,6 +407,21 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
                 with self.assertRaises(integration.IntegrationError):
                     self.validate()
                 self.report["checks"][name] = saved
+        for name in ("supply_checkpoint_revalidation", "supply_answer_key_binding",
+                     "supply_prompt_station_binding", "supply_objective_progression",
+                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation",
+                     "production_fed_supply", "production_fed_supply_reload"):
+            gate = self.report["checks"][name]
+            for evidence in ("", None, 0):
+                with self.subTest(gate=name, evidence=evidence):
+                    gate["evidence"] = evidence
+                    self.write_report()
+                    with self.assertRaisesRegex(integration.IntegrationError,
+                                                "candidate supply engine gate did not pass: " + name):
+                        self.validate()
+            gate["evidence"] = "synthetic parser fixture"
+        self.write_report()
+        self.assertIn("supply_candidate", self.validate()["receipts"])
         payload.write_text(json.dumps(dict(SUPPLY, learner_id="private-value")), encoding="utf-8")
         self.report["artifacts"]["receipts"]["supply_unregistered"]["sha256"] = integration.sha256(payload)
         self.write_report()
@@ -398,6 +492,158 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
         with self.assertRaisesRegex(integration.IntegrationError, "official Factorio archive"):
             integration.validate_producer(self.producer, self.checkout, self.lock,
                                           self.identity, allow_local_source=False)
+
+    def test_reverse_guided_course_projection_refuses_substitution_before_engine(self):
+        from tools import factorio_practice as practice
+
+        ui = self.checkout / "mods/learning-lab/ui.lua"
+        valid = practice.guided_course_lua() + "\n"
+        ui.write_text("-- synthetic prefix\n" + valid + "-- suffix\n", encoding="utf-8")
+        integration.verify_guided_course_projection(self.checkout)
+        for malformed in (valid.replace('runtime_key = "supply"', 'runtime_key = "ratio"'),
+                          valid.replace('requires = {"L-FACTORIO-RATIO-01"}', 'requires = {}'),
+                          valid + valid, valid.split("-- END")[0],
+                          "-- END SCHOOLOPS GUIDED COURSE\n" + valid.split("-- END")[0],
+                          valid.rstrip("\n")):
+            with self.subTest(malformed=malformed):
+                ui.write_text(malformed, encoding="utf-8")
+                with self.assertRaises(integration.IntegrationError):
+                    integration.verify_guided_course_projection(self.checkout)
+        self.lock_path.write_text(json.dumps(dict(self.lock, guided_course_projection="required")),
+                                  encoding="utf-8")
+        with mock.patch.object(integration, "invoke_producer") as producer:
+            report = integration.run_integration(self.checkout, self.root / "bad-course",
+                                                 allow_local_source=True, lock_path=self.lock_path)
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["checks"]["guided_course_contract"], "failed")
+        self.assertEqual(report["checks"]["producer_execution"], "not_run")
+        producer.assert_not_called()
+
+    def _stage_ratio_review_sources(self):
+        # Synthetic parser fixture, not an engine claim or a published lock.
+        for relative in integration.RATIO_MATERIAL_SOURCE_PATHS | integration.SUPPLY_SOURCE_PATHS:
+            source = self.checkout / relative
+            source.parent.mkdir(parents=True, exist_ok=True)
+            if not source.exists():
+                source.write_text("synthetic ratio material review fixture\n", encoding="utf-8")
+        self.hashes = {p.relative_to(self.checkout).as_posix(): integration.sha256(p)
+                       for p in self.checkout.rglob("*") if p.is_file()}
+        self.report["source_hashes"] = dict(self.hashes)
+        self.lock.update(source_hashes=dict(self.hashes),
+                         guided_course_projection="required", ratio_material_projection="required")
+        self.lock_path.write_text(json.dumps(self.lock), encoding="utf-8")
+
+    def test_ratio_review_lock_requires_model_sources_and_immutable_policy(self):
+        self._stage_ratio_review_sources()
+        self.assertEqual(integration.load_lock(self.lock_path, allow_local_source=True)
+                         ["ratio_material_projection"], "required")
+        self.assertEqual(integration.verify_source(self.checkout, self.lock, allow_local_source=True),
+                         self.identity)
+        bad = dict(self.lock, ratio_material_projection="optional")
+        self.lock_path.write_text(json.dumps(bad), encoding="utf-8")
+        with self.assertRaises(integration.IntegrationError):
+            integration.load_lock(self.lock_path, allow_local_source=True)
+        hashes = dict(self.hashes)
+        hashes.pop("tests/ratio-material.smt2")
+        self.lock_path.write_text(json.dumps(dict(self.lock, source_hashes=hashes)), encoding="utf-8")
+        with self.assertRaises(integration.IntegrationError):
+            integration.load_lock(self.lock_path, allow_local_source=True)
+        legacy = dict(self.lock, revision="a" * 40, source_status="pinned")
+        del legacy["ratio_material_projection"]
+        self.lock_path.write_text(json.dumps(legacy), encoding="utf-8")
+        with self.assertRaisesRegex(integration.IntegrationError, "requires its material contract"):
+            integration.load_lock(self.lock_path)
+
+    def test_reverse_ratio_material_projection_refuses_substitution_before_engine(self):
+        from tools import factorio_practice as practice
+        source = self.checkout / "mods/learning-lab/ratio_bay.lua"
+        valid = practice.ratio_material_lua() + "\n"
+        source.write_text("-- synthetic prefix\n" + valid, encoding="utf-8")
+        integration.verify_ratio_material_projection(self.checkout)
+        for malformed in (valid.replace("iron_batch = 15", "iron_batch = 16"),
+                          valid.replace("raw_burner_inserters = 1", "raw_burner_inserters = 0"),
+                          valid.replace("observed-two-furnace-output-v1", "independent-stock"),
+                          valid + valid, valid.split("-- END")[0], valid.rstrip("\n"),
+                          "prefix " + valid):
+            with self.subTest(malformed=malformed):
+                source.write_text(malformed, encoding="utf-8")
+                with self.assertRaises(integration.IntegrationError):
+                    integration.verify_ratio_material_projection(self.checkout)
+        (self.checkout / "mods/learning-lab/ui.lua").write_text(
+            practice.guided_course_lua() + "\n", encoding="utf-8")
+        self._stage_ratio_review_sources()
+        with mock.patch.object(integration, "invoke_producer") as producer:
+            report = integration.run_integration(self.checkout, self.root / "bad-ratio-material",
+                                                 allow_local_source=True, lock_path=self.lock_path)
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["checks"]["guided_course_contract"], "passed")
+        self.assertEqual(report["checks"]["ratio_material_contract"], "failed")
+        self.assertEqual(report["checks"]["producer_execution"], "not_run")
+        producer.assert_not_called()
+
+    def test_ratio_material_projection_rechecked_after_producer(self):
+        from tools import factorio_practice as practice
+        source = self.checkout / "mods/learning-lab/ratio_bay.lua"
+        valid = practice.ratio_material_lua() + "\n"
+        source.write_text(valid, encoding="utf-8")
+        (self.checkout / "mods/learning-lab/ui.lua").write_text(
+            practice.guided_course_lua() + "\n", encoding="utf-8")
+        self._stage_ratio_review_sources()
+        def mutate(*args):
+            source.write_text(valid.replace("copper_batch = 15", "copper_batch = 14"), encoding="utf-8")
+        with mock.patch.object(integration, "invoke_producer", side_effect=mutate), \
+             mock.patch.object(integration, "validate_producer") as validator:
+            report = integration.run_integration(self.checkout, self.root / "mutated-ratio-material",
+                                                 allow_local_source=True, lock_path=self.lock_path)
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["checks"]["ratio_material_contract"], "failed")
+        self.assertEqual(report["checks"]["receipt_compatibility"], "not_run")
+        validator.assert_not_called()
+
+    def test_new_ratio_gates_are_required_in_addition_to_production_fed_supply(self):
+        self._stage_ratio_review_sources()
+        for name in integration.RATIO_REQUIRED_CHECKS:
+            self.report["checks"][name] = {"status": "passed", "evidence": "synthetic parser fixture"}
+        self.report["checks"]["ratio_formal_model"]["kind"] = "smt_lia"
+        self.report["checks"]["ratio_material_lua_model"]["kind"] = "simulated_lua"
+        self.write_report()
+        with self.assertRaisesRegex(integration.IntegrationError, "supply producer receipt is missing"):
+            self.validate()
+        payload = self.producer / "receipts/factory-supply-order.json"
+        payload.write_text(json.dumps(SUPPLY), encoding="utf-8")
+        self.report["artifacts"]["receipts"]["supply_unregistered"] = {
+            "path": "receipts/factory-supply-order.json", "sha256": integration.sha256(payload)}
+        for name in ("real_engine_supply", "supply_reload_active", "supply_reload_complete",
+                     "supply_reissue_guard", "supply_blocked_preflight", "supply_station_identity",
+                     "supply_station_reload", "supply_reload_content_binding", "supply_checkpoint_revalidation",
+                     "supply_answer_key_binding", "supply_prompt_station_binding", "supply_objective_progression",
+                     "guided_course_prefix", "guided_course_reload", "ratio_checkpoint_revalidation",
+                     "production_fed_supply", "production_fed_supply_reload", "actual_supply_receipt"):
+            self.report["checks"][name] = {"status": "passed", "evidence": "synthetic parser fixture"}
+        self.write_report()
+        self.assertEqual(set(self.validate()["receipts"]), {"smelting", "ratio", "supply_candidate"})
+        for name in integration.RATIO_REQUIRED_CHECKS:
+            saved = self.report["checks"].pop(name)
+            self.write_report()
+            with self.subTest(gate=name), self.assertRaisesRegex(integration.IntegrationError, "ratio material gate"):
+                self.validate()
+            self.report["checks"][name] = saved
+            for key, value in (("status", "not_run"), ("evidence", ""), ("evidence", None), ("evidence", 0)):
+                old = saved[key]
+                saved[key] = value
+                self.write_report()
+                with self.subTest(gate=name, key=key, value=value), self.assertRaises(integration.IntegrationError):
+                    self.validate()
+                saved[key] = old
+        self.report["checks"]["ratio_formal_model"]["kind"] = "actual_headless"
+        self.write_report()
+        with self.assertRaisesRegex(integration.IntegrationError, "SMT model"):
+            self.validate()
+        self.report["checks"]["ratio_formal_model"]["kind"] = "smt_lia"
+        self.report["checks"]["production_fed_supply"]["status"] = "not_run"
+        self.write_report()
+        with self.assertRaisesRegex(integration.IntegrationError, "candidate supply engine gate"):
+            self.validate()
 
     def test_pinned_reverse_refuses_dirty_schoolops_checkout(self):
         # Source binding must fail before invoking Factorio. No private output
