@@ -817,3 +817,57 @@ class Grade5EvidenceTreesDraftTests(unittest.TestCase):
             self.assertIn("grade-5-evidence-trees-pilot/README.md", path.read_text(encoding="utf-8"))
         self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
 
+
+class Grade5CharityEvidenceDraftTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/islamic-studies/grade-5-charity-evidence-pilot"
+
+    def test_pairs_time_links_and_source_gate(self):
+        for learner, teacher, groups in (
+            ("entry-learner.md", "entry-teacher.md", (("E", 4), ("R", 4))),
+            ("practice-learner.md", "practice-teacher.md", (("G", 8), ("X", 4))),
+            ("reference-learner.md", "reference-teacher.md", (("S", 10),)),
+        ):
+            prompts = (self.PILOT / learner).read_text(encoding="utf-8")
+            answers = (self.PILOT / teacher).read_text(encoding="utf-8")
+            expected = {f"{prefix}{i}" for prefix, count in groups for i in range(1, count + 1)}
+            actual = re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", prompts, re.M)
+            keyed = re.findall(r"^\| ([ERGXS]\d+) \|", answers, re.M)
+            self.assertEqual(expected, set(actual))
+            self.assertEqual(expected, set(keyed))
+            self.assertEqual(len(expected), len(actual))
+            self.assertEqual(len(expected), len(keyed))
+            self.assertNotRegex(prompts, r"\]\([^)]*teacher[^)]*\)")
+        episodes = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4, len(episodes))
+        for episode in episodes:
+            self.assertEqual(25, sum(map(int, re.findall(r"\| (\d+) \|$", episode, re.M))))
+            for term in ("Grammar:", "Logic:", "Rhetoric:"):
+                self.assertIn(term, episode)
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for dest in re.findall(r"\]\(([^)]+)\)", body):
+                if not dest.startswith(("https:", "http:", "#")):
+                    self.assertTrue((path.parent / dest.split("#")[0]).resolve().is_file(), dest)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-5/islamic-studies.md"):
+            self.assertIn("grade-5-charity-evidence-pilot/README.md", path.read_text(encoding="utf-8"))
+        self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("blocked pending qualified review", (self.PILOT / "source-review.md").read_text(encoding="utf-8"))
+
+    def test_received_restricted_and_missing_evidence(self):
+        for name, prefix, unrestricted, total, pending in (
+            ("packet.md", "B", 6, 10, 5),
+            ("reference-learner.md", "H", 8, 11, 4),
+        ):
+            text = (self.PILOT / name).read_text(encoding="utf-8")
+            rows = re.findall(r"^\| (" + prefix + r"\d) \| (\d+) \| (\d+) \| (.+) \|$", text, re.M)
+            self.assertEqual([prefix + str(i) for i in range(1, 4)], [r[0] for r in rows])
+            self.assertEqual(unrestricted, sum(int(r[1]) for r in rows if r[3].startswith("Any ")))
+            self.assertEqual(total, sum(int(r[1]) for r in rows))
+            self.assertEqual(pending, sum(int(r[2]) for r in rows))
+            self.assertEqual(total, unrestricted + int(rows[1][1]))
+        key = (self.PILOT / "reference-teacher.md").read_text(encoding="utf-8")
+        for term in ("8 available", "11 received", "exceeds unrestricted 8 by 1",
+                     "not religious status", "Neither approval nor disapproval"):
+            self.assertIn(term, key)
+

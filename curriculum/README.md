@@ -74,3 +74,7 @@ The [draft clause and faithful-summary pilot](language/grade-5-clause-summary-pi
 ## Grade 5 reasoning — evidence lineages and diagnostic trees (unregistered)
 
 The [draft evidence-lineage and diagnostic-tree pilot](reasoning/grade-5-evidence-trees-pilot/README.md) authors four Trivium episodes, concrete entry/rechecks, guided and exposed reference tasks with separate keys. Fictional records and finite exact test tables support source-lineage reasoning and worst-case comparisons. The [Grade 5 reasoning scaffold](scaffolds/grade-5/reasoning.md) remains not ready. No course or assessment IDs, approved instruction or learner evidence. Islamic studies remains subject to qualified religious-source, translation, hadith and fiqh review.
+
+## Grade 5 Islamic studies — charity and source boundaries (unregistered)
+
+The [draft charity and source-boundaries pilot](islamic-studies/grade-5-charity-evidence-pilot/README.md) develops preparatory source comparison, restricted-gift reasoning and reported saying/action/approval through original fictional records, separate keys and exposed reference items. The [Grade 5 scaffold](scaffolds/grade-5/islamic-studies.md) remains not ready; actual Qur'an, translation, hadith and fiqh readings are blocked pending qualified review. No religious ruling, stable IDs or learner evidence is asserted.
