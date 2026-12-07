@@ -61,6 +61,46 @@ class FactorioPracticeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             practice.guided_course_lua(root)
 
+    def test_ordinary_supply_contract_and_exact_projection(self):
+        from tools import factorio_practice as practice
+        from tools import verify_factorio_integration as integration
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            course_path = root / practice.COURSE_PATH
+            course_path.parent.mkdir(parents=True)
+            course_path.write_text(json.dumps(practice.load_guided_course()), encoding="utf-8")
+            target = root / practice.ORDINARY_SUPPLY_PATH
+            spec = practice.load_ordinary_supply()
+            target.write_text(json.dumps(spec), encoding="utf-8")
+            valid = practice.ordinary_supply_lua(root) + "\n"
+            self.assertEqual(valid, practice.ordinary_supply_lua() + "\n")
+            for field, value in (("status", "approved"), ("count", 18), ("reserve", 4),
+                                 ("activity", "invented"), ("per_crate", 4.0),
+                                 ("roles", ["furnace", "crate1", "crate1", "crate3", "reserve"]),
+                                 ("correct_arithmetic", 1)):
+                bad = dict(spec, **{field: value})
+                target.write_text(json.dumps(bad), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    practice.ordinary_supply_lua(root)
+            for bad in (dict(spec, provider_reuse_approved=True),
+                        dict(spec, learner_record_write=True)):
+                target.write_text(json.dumps(bad), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    practice.ordinary_supply_lua(root)
+            target.write_text(json.dumps(spec)[:-1] + ', "status": "draft"}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                practice.ordinary_supply_lua(root)
+            source = root / "mods/learning-lab/factory_contract.lua"
+            source.parent.mkdir(parents=True)
+            source.write_text(valid, encoding="utf-8")
+            integration.verify_ordinary_supply_projection(root)
+            for malformed in (valid.replace("reserve = 5", "reserve = 4"),
+                              valid + valid, valid[:-1], valid.replace("BEGIN", "END")):
+                source.write_text(malformed, encoding="utf-8")
+                with self.assertRaises(integration.IntegrationError):
+                    integration.verify_ordinary_supply_projection(root)
+
     def test_ratio_material_contract_refuses_substitution_and_authority_promotion(self):
         from tools import factorio_practice as practice
         root = self.path.parent / "ratio-contract"

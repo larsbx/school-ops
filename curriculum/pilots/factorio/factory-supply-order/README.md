@@ -87,3 +87,21 @@ boundary remain unchanged. The producer lock was advanced after the successful
 [forward acceptance](https://github.com/larsbx/factorio-mods/actions/runs/47723390622)
 of the production-fed ratio and supply paths; strict reverse acceptance
 independently re-executes engine and reload gates against that exact source.
+
+## Ordinary-world factory contract (draft candidate)
+
+The existing activity can also arise in the learner's own factory, rather
+than in the dedicated lab: register an empty stone furnace output and four
+distinct player-force chests; produce 17 new plates; transport 12 as three
+crates of four and retain five. No stock or machines are issued by the mod.
+Use the opt-in `/factory-contract` command. The arithmetic and vocabulary
+checkpoints unlock only after the current production and delivery conditions
+pass; a later invalid allocation withdraws the checkpoint. The player can
+hide the guidance, resume, or restart without modifying inventory. This is
+not a new canonical unit or a new receipt. Separate staff review of spoken,
+written or drawn reasoning remains important. The [original draft contract](../ordinary-supply.json)
+validates exact supported quantities, roles, evidence policy and prompts;
+`python3 tools/factorio_practice.py --ordinary-supply-lua` produces the bounded
+Lua projection. No provider data, learner record, grades, or rights asserted.
+This candidate is not yet pinned; actual engine, reload, package and exact
+consumer acceptance must complete before changing the compatibility lock.

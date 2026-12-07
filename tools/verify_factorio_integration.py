@@ -17,9 +17,9 @@ import subprocess
 import sys
 
 try:
-    from .factorio_practice import guided_course_lua, ratio_material_lua, inspect_receipt, unique_fields
+    from .factorio_practice import guided_course_lua, ratio_material_lua, ordinary_supply_lua, inspect_receipt, unique_fields
 except ImportError:
-    from factorio_practice import guided_course_lua, ratio_material_lua, inspect_receipt, unique_fields
+    from factorio_practice import guided_course_lua, ratio_material_lua, ordinary_supply_lua, inspect_receipt, unique_fields
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -341,6 +341,18 @@ def verify_guided_course_projection(checkout):
     require(start < finish and (start == 0 or source[start - 1] == "\n")
             and source[start:finish + len(end) + 1] == expected,
             "guided course projection differs from the validated SchoolOps contract")
+
+
+def verify_ordinary_supply_projection(checkout):
+    """Independent exact-source check; not a new pinned compatibility approval."""
+    expected = ordinary_supply_lua() + "\n"
+    source = local_file(checkout, "mods/learning-lab/factory_contract.lua").read_bytes().decode("utf-8")
+    begin, end = "-- BEGIN SCHOOLOPS ORDINARY SUPPLY", "-- END SCHOOLOPS ORDINARY SUPPLY"
+    require(source.count(begin) == 1 and source.count(end) == 1,
+            "ordinary supply projection boundaries are missing or duplicated")
+    start, stop = source.index(begin), source.index(end) + len(end)
+    require(stop > start and source[start:stop + 1] == expected,
+            "ordinary supply projection differs from SchoolOps draft contract")
 
 
 def verify_ratio_material_projection(checkout):
