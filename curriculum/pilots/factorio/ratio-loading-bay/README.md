@@ -7,7 +7,8 @@
 
 **Entry check.** Ask the learner to build two groups each containing two iron
 and three copper counters, report the totals, and transfer items between two
-in-game chests. If grouping needs support, model one group, make a second with
+in-game chests. For the production-fed candidate, check actual smelting and
+fuel/input/output recognition; do not assume completion of another lesson. If grouping needs support, model one group, make a second with
 the learner, and recheck with three groups. Demonstrate the controls or use
 counters or a table for the teacher-led practice.
 
@@ -21,6 +22,38 @@ Arithmetic is the primary Quadrivium art. If the learner scales only one
 quantity, regroup both colors together and ask for a new example. The game
 checks the inventory and a selected explanation. The teacher reviews the
 learner's reasoning during guided practice.
+
+## Candidate production and transport practice
+
+The [draft material contract](../ratio-material.json) adds the actual-world
+prerequisite to this original activity while retaining the ordered 2:3
+mathematics. Complete the observed iron-smelting lesson, then use the one-time
+raw-material kit to produce 15 iron and 15 copper plates in two furnaces.
+A checked handoff moves existing outputs into a dedicated staging chest,
+not a newly manufactured plate fixture.
+
+- **Predict before moving:** how many 2:3 groups fit the total of 15? Record
+  a table with the quantities and retained stock; omit the exact answer
+  cue from the game objective until inspection.
+- **Transport:** move the predicted shipment by hand or with a fueled
+  burner inserter from staging into dispatch. Pause logistics and return
+  every unshipped plate to staging before inspecting.
+- **Test a competing claim:** compare a load with correct total but wrong
+  ratio and a load with correct ratio but wrong total. Also test a correct
+  dispatch with one missing staging plate; explain why conservation fails.
+- **Explain:** name the source, staging, shipment and reserve; use a common
+  multiplier and two independent balance equations. A teacher can review a
+  spoken explanation, drawing, table or physical counters. An alternative
+  teacher-led representation supports access but does not itself issue
+  in-game credit.
+
+For teacher review, the solution is three groups: 6 iron, 9 copper,
+15 shipped, with 9 iron and 6 copper retained from 15 of each. Ask the
+learner to justify both the 2:3 scaling and the distinct metal balances;
+correct selection alone does not establish mastery. If the material is
+missing or invalid, ask for inspection and correction in the world, not
+a replacement stock or a bypassed question. No canonical outcome or new
+assessment is registered.
 
 ## Receipt acceptance
 
