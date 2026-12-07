@@ -74,3 +74,7 @@ The [draft clause and faithful-summary pilot](language/grade-5-clause-summary-pi
 ## Grade 5 reasoning — evidence lineages and diagnostic trees (unregistered)
 
 The [draft evidence-lineage and diagnostic-tree pilot](reasoning/grade-5-evidence-trees-pilot/README.md) authors four Trivium episodes, concrete entry/rechecks, guided and exposed reference tasks with separate keys. Fictional records and finite exact test tables support source-lineage reasoning and worst-case comparisons. The [Grade 5 reasoning scaffold](scaffolds/grade-5/reasoning.md) remains not ready. No course or assessment IDs, approved instruction or learner evidence. Islamic studies remains subject to qualified religious-source, translation, hadith and fiqh review.
+
+## Grade 5 astronomy — sky position and observation error pilot (unregistered)
+
+The [draft sky-position pilot](astronomy/grade-5-sky-position-pilot/README.md) adds coordinate pairs, rotation/orbit models, bounded residual comparisons and competing predictions with separate keys. All data are synthetic, and the [Grade 5 astronomy scaffold](scaffolds/grade-5/astronomy.md) remains not ready. No course IDs, approved assessments, observed mastery or teaching schedule; Islamic studies retains qualified religious-source, translation, hadith and fiqh review.
