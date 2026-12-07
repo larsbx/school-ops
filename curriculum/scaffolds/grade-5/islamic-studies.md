@@ -2,7 +2,7 @@
 
 - Record kind: **planning scaffold**, not a course, unit, lesson or assessment
 - Course ID and outcome IDs: **unassigned**; do not reserve before scope approval
-- Teaching status: **not ready**; no lesson or assessment is claimed as authored
+- Teaching status: **not ready**; one unregistered preparatory pilot is authored; authentic religious lessons and assessments remain blocked
 - Intended audience: Grade 5 (starting knowledge and languages must be checked)
 - Primary study: Islamic studies (Qur'an, belief, character, worship and fiqh, sīrah, hadith, and Islamic history)
 - Session length, frequency, dates, materials and access: **not selected**
@@ -13,7 +13,7 @@
 
 Present two short attributed texts and check the learner's ability to identify their type.
 
-## Proposed sequence (not authored units)
+## Proposed sequence (not adopted units)
 
 | Order | Investigation | Observable demonstration to develop |
 | --- | --- | --- |
@@ -40,3 +40,7 @@ These investigations are planning hypotheses, not assertions about learner prere
 Agree the learner audience and check entry skills; select the teaching approach and qualified scholarly reviewers; verify cited texts, hadith authenticity claims and juristic differences; agree accessibility, materials and teaching time. Only then assign course and outcome IDs and author real units, lessons and assessments for review under the [curriculum model](../../../docs/curriculum-model.md). Store individual learner records privately.
 
 [Grade 5 class overview](README.md) · [K–12 subject index](../README.md) · [Islamic studies guide](../islamic-studies-guide.md)
+
+## Draft authored increment
+
+The [charity and source-boundaries pilot](../../islamic-studies/grade-5-charity-evidence-pilot/README.md) provides four Trivium episodes, fictional inventory and source-comparison cases, separate keys, entry/rechecks and exposed reference tasks. It prepares evidence skills for all three investigations, but does not complete the authentic religious content. Actual Qur'an, translation, zakāh/fiqh and hadith instruction requires qualified admission and new keyed textual evidence.
