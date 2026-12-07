@@ -42,8 +42,8 @@ erase a separate valid activity checkpoint. Restoring a shipment after an
 observed invalidation requires fresh inspection and answers.
 
 Smelting records a historical actual production observation; it does not
-require finished plates to remain in the furnace indefinitely. The accepted
-producer lock still has independent ratio stock. The new draft candidate
+require finished plates to remain in the furnace indefinitely. The previous
+producer lock used independent ratio stock. The forward-tested ratio producer
 uses two real furnace outputs for ratio and the existing production-fed
 supply handoff. Ratio dispatch and staging are separate from supply crates
 and reserve; 15 iron plates for ratio plus 17 for supply are distinct debits
@@ -54,18 +54,19 @@ The draft [guided-course.json](guided-course.json) remains the ordered
 runtime projection for the accepted producer. The additive draft
 [ratio-material.json](ratio-material.json) binds the ratio step to actual
 two-furnace handoff, conserved inventories and reasoning, without changing
-the accepted v1 course or lock. Run `python3 tools/factorio_practice.py
+the accepted v1 course projection. Run `python3 tools/factorio_practice.py
 --guided-course-lua` and `python3 tools/factorio_practice.py --ratio-material-lua`
 from the repository root to reproduce the two Lua blocks; candidate
 acceptance compares them byte-for-byte with the embedded runtime tables. This is build-time synchronization, not a network fetch. No new course receipt, learner record, mastery claim or teaching
 approval is introduced. Grammar, logic and arithmetic are practiced in the
 existing activities; rhetoric and teacher review remain separate.
 
-The candidate needs actual production, native inserter transport, conserved
-staging balances, prefix and save/reload evidence, and the independent formal
-and Lua model checks as well as the ordinary three-receipt acceptance. Until the compatibility lock is
-advanced after testing, this describes a draft candidate, not the currently
-pinned producer.
+The compatibility lock pins Factorio `456f28cd76dd8238f7aa00246b34c067bba0d24a` with 26 source
+commitments, after [hosted forward acceptance 47723390622](https://github.com/larsbx/factorio-mods/actions/runs/47723390622).
+The independent strict reverse lane re-executes that producer with the
+two course projections, actual engine and save/reload gates, formal and Lua
+model checks, and all three receipt classifications. The teaching record
+remains draft; software compatibility does not grant mastery or approval.
 
 ## Practice receipt
 

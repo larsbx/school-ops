@@ -54,7 +54,11 @@ python3 tools/factorio_practice.py /path/to/script-output/schoolops/factory-supp
 python3 -m unittest discover -s tests -p test_factorio_practice.py -v
 ```
 
-This metadata registration **does not prove** the game produced the receipt. The existing compatibility lock still selects Factorio PR #7 and currently verifies the earlier smelting and Ratio Loading Bay receipts only. A later exact-head candidate run must prove producer runtime, save/reload, genuine exported bytes and SchoolOps classification before a new compatibility pin is accepted. Do not treat a synthetic fixture as engine evidence.
+This metadata registration **does not prove** the game produced the receipt.
+The compatibility lock identifies the forward-tested producer and requires
+actual engine, save/reload, genuine exported bytes and independent SchoolOps
+classification for all three activities. Do not treat a synthetic fixture as
+engine evidence.
 
 The receipt is unsigned, editable and replayable. Successful inspection returns `unverified_practice_completion_claim`, *not* assignment completion, grade, learner record, provider mastery or authenticated teacher evidence. No actual learner names, credentials, private observations, account or provider content are included. Both original exercise and written content remain draft pending owner pedagogy, accessibility and class acceptance. A manifest does not authorize reuse of outside content.
 
@@ -66,8 +70,8 @@ checkpoint, smelt 17 iron plates and keep them in the output. The guided
 course can transfer those 17 from the furnace output to the reserve chest
 instead of creating a separate fixture stock. Then load three crates with four
 each and retain five, using the same arithmetic and vocabulary checkpoints.
-The accepted supply producer uses independent ratio stock. The new draft
-ratio candidate creates a separate production-fed batch (15 iron and 15
+The earlier supply producer used independent ratio stock. The forward-tested
+ratio producer creates a separate production-fed batch (15 iron and 15
 copper); 17 more iron plates must remain available for this supply handoff.
 It neither consumes the completed ratio shipment nor counts the same
 furnace output twice. The existing supply acceptance and standalone
@@ -79,7 +83,7 @@ the learner, the save, or a provider record. A blocked station, insufficient
 output, foreign surface, changed checkpoint or previously issued order must
 not cause a second stock issue. Old standalone orders are not relabelled as
 production-fed. The four-field practice receipt and independent teacher review
-boundary remain unchanged. New engine and reload evidence must pass before the
-producer lock is advanced. The current accepted lock already contains the
-production-fed supply handoff; it is not yet a lock for the new ratio
-material contract.
+boundary remain unchanged. The producer lock was advanced after the successful
+[forward acceptance](https://github.com/larsbx/factorio-mods/actions/runs/47723390622)
+of the production-fed ratio and supply paths; strict reverse acceptance
+independently re-executes engine and reload gates against that exact source.
