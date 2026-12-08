@@ -74,3 +74,7 @@ The [draft clause and faithful-summary pilot](language/grade-5-clause-summary-pi
 ## Grade 5 reasoning — evidence lineages and diagnostic trees (unregistered)
 
 The [draft evidence-lineage and diagnostic-tree pilot](reasoning/grade-5-evidence-trees-pilot/README.md) authors four Trivium episodes, concrete entry/rechecks, guided and exposed reference tasks with separate keys. Fictional records and finite exact test tables support source-lineage reasoning and worst-case comparisons. The [Grade 5 reasoning scaffold](scaffolds/grade-5/reasoning.md) remains not ready. No course or assessment IDs, approved instruction or learner evidence. Islamic studies remains subject to qualified religious-source, translation, hadith and fiqh review.
+
+## Grade 5 history–geography — settlement and civic evidence (unregistered)
+
+The [draft original settlement evidence pilot](history-geography/grade-5-settlement-evidence-pilot/README.md) develops settlement patterns, dated evidence and civic institutions with fictional records, original Trivium lessons, separate teacher keys and exposed reference tasks. The [planning scaffold](scaffolds/grade-5/history-geography.md) remains **not ready**; no actual primary-source admission, canonical IDs or learner mastery is implied. Islamic studies retains [qualified source review](scaffolds/islamic-studies-guide.md).
