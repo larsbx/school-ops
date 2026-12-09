@@ -2,7 +2,7 @@
 
 - Record kind: **planning scaffold**, not a course, unit, lesson or assessment
 - Course ID and outcome IDs: **unassigned**; do not reserve before scope approval
-- Teaching status: **not ready**; no lesson or assessment is claimed as authored
+- Teaching status: **not ready**; a draft unregistered authoring increment is linked below; no adopted lesson or assessment
 - Intended audience: Grade 6 (skills must be checked)
 - Primary study: Arithmetic
 - Session length, frequency, dates and access: **not selected**
@@ -10,23 +10,23 @@
 
 ## Proposed entry evidence
 
-Ask the learner to demonstrate **solve multistep measure problems** from a prior planning bin, using an example and explanation. Do not assume it was taught.
+Check signed-position interpretation, multistep decimal measures, equal grouping/unit rates and evaluation of an ordered verbal rule using the [entry probes and distinct rechecks](../../mathematics/grade-6-signed-rates-pilot/entry-learner.md). No prior grade or course completion implies mastery.
 
 ## Proposed sequence (not authored units)
 
 | Order | Investigation | Observable demonstration to develop |
 | --- | --- | --- |
-| 1 | Represent signed quantities | Show an example and representation, test a claim, and explain the reasoning with appropriate terms. |
-| 2 | Compare ratios and rates | Show an example and representation, test a claim, and explain the reasoning with appropriate terms. |
-| 3 | Test algebraic expressions | Show an example and representation, test a claim, and explain the reasoning with appropriate terms. |
+| 1 | Represent signed quantities | Mark initial and final positions and signed changes; distinguish order from distance. |
+| 2 | Compare ratios and rates | Normalize unequal time intervals, justify comparisons and identify a positive-input invariant. |
+| 3 | Test algebraic expressions | Interpret initial amount and coefficient, evaluate a rule, refute false proportionality and bound the input domain. |
 
-The ordering and difficulty are proposals, not grade-based prerequisite claims. Real outcomes, prerequisite dependencies, tasks and success criteria must be authored after checking entry work.
+The ordering and difficulty are proposals, not grade-based prerequisite claims. Draft outcome/evidence mappings, four Trivium episodes, independent exits and complete keys are now in the [unregistered pilot](../../mathematics/grade-6-signed-rates-pilot/README.md). Review before adopting any scope or threshold.
 
 ## Proposed culminating performance
 
 **Candidate task:** Model a rate in a table and explain its invariant.
 
-**Assessment gap:** Specify actual tasks, administration conditions, supports, teacher key or model responses, and threshold criteria. Proposed dimensions: accurate representation and naming; justified reason or counterexample; and an explanation another learner could check. These are **not** assessment results.
+**Assessment gap:** The [exposed reference rehearsal](../../mathematics/grade-6-signed-rates-pilot/reference-learner.md) is authored with staff-only distribution of its separate key, proposed conditions and criteria. Fresh private forms, rubric and accessibility approval remain required. Proposed dimensions: accurate representation and naming; justified reason or counterexample; and an explanation another learner could check. These are **not** assessment results.
 
 ## Trivium in this subject
 
