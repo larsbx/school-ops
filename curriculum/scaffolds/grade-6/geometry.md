@@ -2,11 +2,15 @@
 
 - Record kind: **planning scaffold**, not a course, unit, lesson or assessment
 - Course ID and outcome IDs: **unassigned**; do not reserve before scope approval
-- Teaching status: **not ready**; no lesson or assessment is claimed as authored
+- Teaching status: **not ready**; draft pilot authored, no approved lessons or assessments
 - Intended audience: Grade 6 (skills must be checked)
 - Primary study: Geometry
 - Session length, frequency, dates and access: **not selected**
 - Framework: Trivium and selected Quadrivium arts; music excluded
+
+## Draft authoring increment
+
+The [unregistered triangle and similarity pilot](../../geometry/grade-6-triangle-similarity-pilot/README.md) develops all three investigations with exact side tests, corresponding-side factors, coordinate constructions, four Trivium episodes and separate keys. Entry checks replace assumptions about prior geometry. Reference rehearsal is exposed; approval gates remain open.
 
 ## Proposed entry evidence
 
