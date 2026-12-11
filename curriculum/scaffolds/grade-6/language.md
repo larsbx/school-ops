@@ -10,17 +10,17 @@
 
 ## Proposed entry evidence
 
-Ask the learner to demonstrate **explain a position to an audience** from a prior planning bin, using an example and explanation. Do not assume it was taught.
+Check observation versus recommendation, conditional meaning, fair comparison and an evidence-linked recommendation using the pilot's distinct entry probes and rechecks. Do not assume prior learning.
 
 ## Proposed sequence (not registered units)
 
 | Order | Investigation | Observable demonstration to develop |
 | --- | --- | --- |
 | 1 | Compare claims and evidence | Identify attributed observations, recommendations and inferences; cite line labels. |
-| 2 | Contrast two texts | Show an example and representation, test a claim, and explain the reasoning with appropriate terms. |
-| 3 | Write an argumentative paragraph | Show an example and representation, test a claim, and explain the reasoning with appropriate terms. |
+| 2 | Contrast two texts | State agreement and differences fairly on the same question; cite both texts. |
+| 3 | Write an argumentative paragraph | Cite relevant details, qualify inference, answer a fair counterargument and revise. |
 
-The ordering and difficulty are proposals, not grade-based prerequisite claims. Real outcomes, prerequisite dependencies, tasks and success criteria must be authored after checking entry work.
+The ordering and difficulty are proposals, not grade-based prerequisite claims. The pilot proposes observable outcomes, entry gates, tasks and criteria; review actual entry evidence and scope before adoption.
 
 ## Proposed culminating performance
 
