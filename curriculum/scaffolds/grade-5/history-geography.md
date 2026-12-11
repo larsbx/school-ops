@@ -2,7 +2,7 @@
 
 - Record kind: **planning scaffold**, not a course, unit, lesson or assessment
 - Course ID and outcome IDs: **unassigned**; do not reserve before scope approval
-- Teaching status: **not ready**; no lesson or assessment is claimed as authored
+- Teaching status: **not ready**; bounded unregistered draft pilot authored; no approved lesson or assessment
 - Intended audience: Grade 5 (skills must be checked)
 - Primary study: Historical/geographic inquiry
 - Session length, frequency, dates and access: **not selected**
@@ -33,6 +33,10 @@ The ordering and difficulty are proposals, not grade-based prerequisite claims. 
 - **Grammar:** use places, dates, maps and sources precisely.
 - **Logic:** investigate chronology, provenance and causal caution.
 - **Rhetoric:** communicate a sourced account.
+
+## Authored increment (draft; not registered)
+
+The [settlement and civic evidence pilot](../../history-geography/grade-5-settlement-evidence-pilot/README.md) supplies original fictional dated surveys, civic decision records, four entry/rechecks, four Trivium episodes, guided/exit tasks and an exposed assessment with separate keys. It develops all three investigations and the culminating sourced account. Actual historical source admission, private assessment and scope approval remain open.
 
 ## Gates before course registration
 

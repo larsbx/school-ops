@@ -685,6 +685,44 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
         with self.assertRaisesRegex(integration.IntegrationError, "candidate supply engine gate"):
             self.validate()
 
+    def test_ordinary_supply_gates_fail_closed(self):
+        # Synthetic parser fixture only; no claim of engine execution.
+        source = self.checkout / integration.ORDINARY_SOURCE_PATH
+        source.write_text("synthetic ordinary supply source\n", encoding="utf-8")
+        self.report["source_hashes"][integration.ORDINARY_SOURCE_PATH] = integration.sha256(source)
+        for name in integration.ORDINARY_REQUIRED_CHECKS:
+            self.report["checks"][name] = {"status": "passed", "evidence": "synthetic fixture"}
+        self.write_report()
+        for name in integration.ORDINARY_REQUIRED_CHECKS:
+            saved = self.report["checks"].pop(name)
+            self.write_report()
+            with self.subTest(gate=name), self.assertRaisesRegex(integration.IntegrationError, "ordinary supply gate"):
+                self.validate()
+            self.report["checks"][name] = saved
+            for key, value in (("status", "not_run"), ("evidence", ""), ("evidence", None)):
+                original = saved[key]
+                saved[key] = value
+                self.write_report()
+                with self.subTest(gate=name, key=key, value=value), self.assertRaisesRegex(integration.IntegrationError, "ordinary supply gate"):
+                    self.validate()
+                saved[key] = original
+
+    def test_ordinary_supply_lock_requires_policy_and_source(self):
+        self._stage_ratio_review_sources()
+        source = self.checkout / integration.ORDINARY_SOURCE_PATH
+        source.write_text("synthetic ordinary supply source\n", encoding="utf-8")
+        hashes = dict(self.hashes, **{integration.ORDINARY_SOURCE_PATH: integration.sha256(source)})
+        locked = dict(self.lock, source_hashes=hashes, revision="a" * 40, source_status="pinned",
+                      ordinary_supply_projection="required")
+        self.lock_path.write_text(json.dumps(locked), encoding="utf-8")
+        self.assertEqual(integration.load_lock(self.lock_path)["ordinary_supply_projection"], "required")
+        for bad in (dict(locked, ordinary_supply_projection="optional"),
+                    dict(locked, source_hashes=self.hashes),
+                    {k: v for k, v in locked.items() if k != "ordinary_supply_projection"}):
+            self.lock_path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(integration.IntegrationError):
+                integration.load_lock(self.lock_path)
+
     def test_pinned_reverse_refuses_dirty_schoolops_checkout(self):
         # Source binding must fail before invoking Factorio. No private output
         # from a dirty SchoolOps tree is eligible as exact-revision evidence.

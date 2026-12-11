@@ -817,3 +817,54 @@ class Grade5EvidenceTreesDraftTests(unittest.TestCase):
             self.assertIn("grade-5-evidence-trees-pilot/README.md", path.read_text(encoding="utf-8"))
         self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
 
+
+class Grade5SettlementEvidenceDraftTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/history-geography/grade-5-settlement-evidence-pilot"
+
+    def test_survey_totals_and_shares(self):
+        from fractions import Fraction
+        for name, cells, totals, shares in (
+            ("records.md", "ABCD", (20, 30), (Fraction(14, 20), Fraction(22, 30))),
+            ("reference-learner.md", "JKLM", (20, 20), (Fraction(10, 20), Fraction(15, 20))),
+        ):
+            body = (self.PILOT / name).read_text(encoding="utf-8")
+            rows = re.findall(r"^\| ([A-Z]) \| (\d+) \| (\d+) \|$", body, re.M)
+            self.assertEqual(list(cells), [r[0] for r in rows])
+            vals = [(int(r[1]), int(r[2])) for r in rows]
+            self.assertEqual(totals, tuple(sum(r[i] for r in vals) for i in range(2)))
+            self.assertEqual(shares, tuple(Fraction(sum(r[i] for r in vals[:2]), totals[i]) for i in range(2)))
+            self.assertIn("unknown", body)
+        key = (self.PILOT / "reference-teacher.md").read_text(encoding="utf-8")
+        for phrase in ("18 known", "L unknown", "06-01 precedes", "neither provides figure", "no completion evidence"):
+            self.assertIn(phrase, key)
+
+    def test_pairs_links_and_time(self):
+        for learner, teacher, groups in (
+            ("entry-learner.md", "entry-teacher.md", (("E", 4), ("R", 4))),
+            ("practice-learner.md", "practice-teacher.md", (("G", 8), ("X", 4))),
+            ("reference-learner.md", "reference-teacher.md", (("S", 10),)),
+        ):
+            expected = {f"{prefix}{i}" for prefix, count in groups for i in range(1, count + 1)}
+            prompts = (self.PILOT / learner).read_text(encoding="utf-8")
+            answers = (self.PILOT / teacher).read_text(encoding="utf-8")
+            actual = re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", prompts, re.M)
+            keyed = re.findall(r"^\| ([ERGXS]\d+) \|", answers, re.M)
+            for labels in (actual, keyed):
+                self.assertEqual(expected, set(labels))
+                self.assertEqual(len(expected), len(labels))
+            self.assertNotRegex(prompts, r"\]\([^)]*teacher[^)]*\)")
+        episodes = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4, len(episodes))
+        for episode in episodes:
+            self.assertEqual(25, sum(map(int, re.findall(r"\| (\d+) \|$", episode, re.M))))
+            for art in ("Grammar:", "Logic:", "Rhetoric:"):
+                self.assertIn(art, episode)
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for dest in re.findall(r"\]\(([^)]+)\)", body):
+                if not dest.startswith(("http:", "https:", "#")):
+                    self.assertTrue((path.parent / dest.split("#")[0]).resolve().is_file(), dest)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-5/history-geography.md"):
+            self.assertIn("grade-5-settlement-evidence-pilot/README.md", path.read_text(encoding="utf-8"))
+        self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
