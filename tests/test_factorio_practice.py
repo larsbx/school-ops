@@ -101,6 +101,30 @@ class FactorioPracticeTest(unittest.TestCase):
                 with self.assertRaises(integration.IntegrationError):
                     integration.verify_ordinary_supply_projection(root)
 
+    def test_throughput_extension_is_original_and_exact(self):
+        from tools import factorio_practice as practice
+        root = self.path.parent / "throughput"
+        for path, value in ((practice.COURSE_PATH, practice.load_guided_course()),
+                            (practice.ORDINARY_SUPPLY_PATH, practice.load_ordinary_supply()),
+                            (practice.THROUGHPUT_PATH, practice.load_throughput())):
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(value), encoding="utf-8")
+        target = root / practice.THROUGHPUT_PATH
+        self.assertEqual(practice.throughput_lua(root), practice.throughput_lua())
+        spec = practice.load_throughput()
+        for field, value in (("status", "approved"), ("min_ticks", 0), ("max_ticks", 3600.0),
+                             ("prerequisite_activity", "invented"), ("correct", True),
+                             ("choices", ["click to win"]), ("provider_reuse_approved", True),
+                             ("learner_record_write", True)):
+            with self.subTest(field=field):
+                target.write_text(json.dumps(dict(spec, **{field: value})), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    practice.throughput_lua(root)
+        target.write_text(json.dumps(spec)[:-1] + ', "status": "draft"}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            practice.throughput_lua(root)
+
     def test_ratio_material_contract_refuses_substitution_and_authority_promotion(self):
         from tools import factorio_practice as practice
         root = self.path.parent / "ratio-contract"

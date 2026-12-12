@@ -215,6 +215,50 @@ def ordinary_supply_lua(root=None):
                        *rows, "}", "-- END SCHOOLOPS ORDINARY SUPPLY"))
 
 
+# Optional extension of the existing supply practice, not a new receipt or unit.
+THROUGHPUT_PATH = PILOT_ROOT / "factory-throughput.json"
+KNOWN_THROUGHPUT = {
+    "schema": "schoolops.factorio.factory-throughput.v1",
+    "status": "draft",
+    "content_kind": "original_synthetic_fixture",
+    "prerequisite_activity": "L-FACTORIO-SUPPLY-01",
+    "revision": "factory-throughput-v1",
+    "policy": "two-observed-iron-output-windows",
+    "min_ticks": 600,
+    "max_ticks": 3600,
+    "choices": [
+        "More plates for the same amount of time",
+        "More plates regardless of elapsed time"
+    ],
+    "correct": 1
+}
+
+def load_throughput(root=None):
+    root = REPO_ROOT if root is None else Path(root)
+    supply = load_ordinary_supply(root)
+    with (root / THROUGHPUT_PATH).open("rb") as source:
+        data = source.read(MAX_CATALOG_BYTES + 1)
+    if len(data) > MAX_CATALOG_BYTES:
+        raise ValueError("throughput metadata exceeds size limit")
+    spec = json.loads(data.decode("utf-8"), object_pairs_hook=unique_fields)
+    if (type(spec) is not dict or spec != KNOWN_THROUGHPUT
+            or any(type(spec[k]) is not type(v) for k, v in KNOWN_THROUGHPUT.items())
+            or spec["prerequisite_activity"] != supply["activity"]):
+        raise ValueError("throughput differs from supported original draft metadata")
+    return spec
+
+
+def throughput_lua(root=None):
+    spec = load_throughput(root)
+    def literal(value):
+        if type(value) is list:
+            return "{" + ", ".join(json.dumps(item) for item in value) + "}"
+        return json.dumps(value)
+    rows = [f"  {key} = {literal(spec[key])}," for key in KNOWN_THROUGHPUT]
+    return "\n".join(("-- BEGIN SCHOOLOPS FACTORY THROUGHPUT", "local throughput_spec = {",
+                       *rows, "}", "-- END SCHOOLOPS FACTORY THROUGHPUT"))
+
+
 def inspect_receipt(path):
     with path.open("rb") as source:
         data = source.read(MAX_RECEIPT_BYTES + 1)
@@ -244,12 +288,14 @@ def main():
     projection.add_argument("--guided-course-lua", action="store_true")
     projection.add_argument("--ratio-material-lua", action="store_true")
     projection.add_argument("--ordinary-supply-lua", action="store_true")
+    projection.add_argument("--throughput-lua", action="store_true")
     args = parser.parse_args()
-    if args.guided_course_lua or args.ratio_material_lua or args.ordinary_supply_lua:
+    if args.guided_course_lua or args.ratio_material_lua or args.ordinary_supply_lua or args.throughput_lua:
         if args.receipt is not None:
             parser.error("choose receipt inspection or course projection")
         try:
-            print(ordinary_supply_lua() if args.ordinary_supply_lua else
+            print(throughput_lua() if args.throughput_lua else
+                  ordinary_supply_lua() if args.ordinary_supply_lua else
                   guided_course_lua() if args.guided_course_lua else ratio_material_lua())
         except (ValueError, OSError, RecursionError) as error:
             parser.exit(2, f"Invalid draft Factorio contract ({type(error).__name__}).\n")

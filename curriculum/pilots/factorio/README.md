@@ -96,3 +96,21 @@ items. This pilot has no provider sign-in or reporting.
 The [automated compatibility workflow](../../../docs/factorio-automation.md)
 prepares software evidence and a mod package for owner review. Practice and
 classroom suitability remain separate decisions.
+
+## Optional next factory contract: measure and improve throughput (draft)
+
+After a currently valid ordinary-world 17-plate supply contract, the learner
+can register a different empty-output stone furnace, measure two iron-plate
+production windows of 600–3600 game ticks, and compare plates per tick by
+cross multiplication. Keep output in the furnace during each measurement;
+move the first batch out before the next. Choose a concrete improvement to
+ore or fuel availability, and explain why elapsed time matters. Neither
+observation counts nor clicking through instruction alone award mastery.
+The candidate preserves normal gameplay, has no item issuance or new receipt,
+and does not constitute proof of a particular automation design or causal
+bottleneck diagnosis. Grammar: throughput and rate; logic: matched
+comparisons and denominator; arithmetic: integer products; rhetoric: explain
+which intervention was attempted and its limitations. Staff review remains
+separate. The exact original metadata is in [factory-throughput.json](factory-throughput.json);
+`python3 tools/factorio_practice.py --throughput-lua` emits the deterministic
+runtime projection. Actual-engine acceptance of this extension is pending.
