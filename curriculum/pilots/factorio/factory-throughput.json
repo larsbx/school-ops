@@ -1,0 +1,15 @@
+{
+  "schema": "schoolops.factorio.factory-throughput.v1",
+  "status": "draft",
+  "content_kind": "original_synthetic_fixture",
+  "prerequisite_activity": "L-FACTORIO-SUPPLY-01",
+  "revision": "factory-throughput-v1",
+  "policy": "two-observed-iron-output-windows",
+  "min_ticks": 600,
+  "max_ticks": 3600,
+  "choices": [
+    "More plates for the same amount of time",
+    "More plates regardless of elapsed time"
+  ],
+  "correct": 1
+}
