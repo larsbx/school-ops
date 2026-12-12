@@ -161,6 +161,104 @@ def ratio_material_lua(root=None):
                        *rows, "}", "-- END SCHOOLOPS RATIO MATERIAL"))
 
 
+# This is another original practice path for an existing activity, not a new
+# receipt, external provider export, canonical unit, or classroom authorization.
+ORDINARY_SUPPLY_PATH = PILOT_ROOT / "ordinary-supply.json"
+KNOWN_ORDINARY_SUPPLY = {
+    "schema": "schoolops.factorio.ordinary-supply.v1",
+    "status": "draft",
+    "content_kind": "original_synthetic_fixture",
+    "activity": "L-FACTORIO-SUPPLY-01",
+    "resource_id": "R-FACTORIO-003",
+    "revision": "ordinary-world-supply-v1",
+    "policy": "observed-production-and-live-allocation",
+    "count": 17,
+    "per_crate": 4,
+    "reserve": 5,
+    "roles": ["furnace","crate1","crate2","crate3","reserve"],
+    "item": "iron-plate",
+    "furnace": "stone-furnace",
+    "containers": ["wooden-chest","iron-chest","steel-chest"],
+    "arithmetic": ["17 - 3 = 14","17 - 3 x 4 = 5","17 + 12 = 29"],
+    "vocabulary": ["Stock kept for a later need","Stock already dispatched"],
+    "correct_arithmetic": 2,
+    "correct_vocabulary": 1,
+}
+
+
+def load_ordinary_supply(root=None):
+    root = REPO_ROOT if root is None else Path(root)
+    course = load_guided_course(root)
+    with (root / ORDINARY_SUPPLY_PATH).open("rb") as source:
+        data = source.read(MAX_CATALOG_BYTES + 1)
+    if len(data) > MAX_CATALOG_BYTES:
+        raise ValueError("ordinary supply exceeds size limit")
+    spec = json.loads(data.decode("utf-8"), object_pairs_hook=unique_fields)
+    if (type(spec) is not dict or spec != KNOWN_ORDINARY_SUPPLY
+            or any(type(spec[k]) is not type(v) for k, v in KNOWN_ORDINARY_SUPPLY.items())):
+        raise ValueError("ordinary supply differs from supported original draft metadata")
+    supply = course["steps"][2]
+    if (supply["activity_id"] != spec["activity"] or supply["resource_id"] != spec["resource_id"]
+            or spec["count"] != 3 * spec["per_crate"] + spec["reserve"]):
+        raise ValueError("ordinary supply does not match the existing course activity")
+    return spec
+
+
+def ordinary_supply_lua(root=None):
+    spec = load_ordinary_supply(root)
+    def literal(value):
+        if type(value) is list:
+            return "{" + ", ".join(json.dumps(item) for item in value) + "}"
+        return json.dumps(value)
+    rows = [f"  {key} = {literal(spec[key])}," for key in KNOWN_ORDINARY_SUPPLY]
+    return "\n".join(("-- BEGIN SCHOOLOPS ORDINARY SUPPLY", "local spec = {",
+                       *rows, "}", "-- END SCHOOLOPS ORDINARY SUPPLY"))
+
+
+# Optional extension of the existing supply practice, not a new receipt or unit.
+THROUGHPUT_PATH = PILOT_ROOT / "factory-throughput.json"
+KNOWN_THROUGHPUT = {
+    "schema": "schoolops.factorio.factory-throughput.v1",
+    "status": "draft",
+    "content_kind": "original_synthetic_fixture",
+    "prerequisite_activity": "L-FACTORIO-SUPPLY-01",
+    "revision": "factory-throughput-v1",
+    "policy": "two-observed-iron-output-windows",
+    "min_ticks": 600,
+    "max_ticks": 3600,
+    "choices": [
+        "More plates for the same amount of time",
+        "More plates regardless of elapsed time"
+    ],
+    "correct": 1
+}
+
+def load_throughput(root=None):
+    root = REPO_ROOT if root is None else Path(root)
+    supply = load_ordinary_supply(root)
+    with (root / THROUGHPUT_PATH).open("rb") as source:
+        data = source.read(MAX_CATALOG_BYTES + 1)
+    if len(data) > MAX_CATALOG_BYTES:
+        raise ValueError("throughput metadata exceeds size limit")
+    spec = json.loads(data.decode("utf-8"), object_pairs_hook=unique_fields)
+    if (type(spec) is not dict or spec != KNOWN_THROUGHPUT
+            or any(type(spec[k]) is not type(v) for k, v in KNOWN_THROUGHPUT.items())
+            or spec["prerequisite_activity"] != supply["activity"]):
+        raise ValueError("throughput differs from supported original draft metadata")
+    return spec
+
+
+def throughput_lua(root=None):
+    spec = load_throughput(root)
+    def literal(value):
+        if type(value) is list:
+            return "{" + ", ".join(json.dumps(item) for item in value) + "}"
+        return json.dumps(value)
+    rows = [f"  {key} = {literal(spec[key])}," for key in KNOWN_THROUGHPUT]
+    return "\n".join(("-- BEGIN SCHOOLOPS FACTORY THROUGHPUT", "local throughput_spec = {",
+                       *rows, "}", "-- END SCHOOLOPS FACTORY THROUGHPUT"))
+
+
 def inspect_receipt(path):
     with path.open("rb") as source:
         data = source.read(MAX_RECEIPT_BYTES + 1)
@@ -189,14 +287,18 @@ def main():
     projection = parser.add_mutually_exclusive_group()
     projection.add_argument("--guided-course-lua", action="store_true")
     projection.add_argument("--ratio-material-lua", action="store_true")
+    projection.add_argument("--ordinary-supply-lua", action="store_true")
+    projection.add_argument("--throughput-lua", action="store_true")
     args = parser.parse_args()
-    if args.guided_course_lua or args.ratio_material_lua:
+    if args.guided_course_lua or args.ratio_material_lua or args.ordinary_supply_lua or args.throughput_lua:
         if args.receipt is not None:
             parser.error("choose receipt inspection or course projection")
         try:
-            print(guided_course_lua() if args.guided_course_lua else ratio_material_lua())
+            print(throughput_lua() if args.throughput_lua else
+                  ordinary_supply_lua() if args.ordinary_supply_lua else
+                  guided_course_lua() if args.guided_course_lua else ratio_material_lua())
         except (ValueError, OSError, RecursionError) as error:
-            parser.exit(2, f"Invalid guided course or ratio material contract ({type(error).__name__}).\n")
+            parser.exit(2, f"Invalid draft Factorio contract ({type(error).__name__}).\n")
         return
     if args.receipt is None:
         parser.error("receipt is required")

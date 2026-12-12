@@ -61,6 +61,70 @@ class FactorioPracticeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             practice.guided_course_lua(root)
 
+    def test_ordinary_supply_contract_and_exact_projection(self):
+        from tools import factorio_practice as practice
+        from tools import verify_factorio_integration as integration
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            course_path = root / practice.COURSE_PATH
+            course_path.parent.mkdir(parents=True)
+            course_path.write_text(json.dumps(practice.load_guided_course()), encoding="utf-8")
+            target = root / practice.ORDINARY_SUPPLY_PATH
+            spec = practice.load_ordinary_supply()
+            target.write_text(json.dumps(spec), encoding="utf-8")
+            valid = practice.ordinary_supply_lua(root) + "\n"
+            self.assertEqual(valid, practice.ordinary_supply_lua() + "\n")
+            for field, value in (("status", "approved"), ("count", 18), ("reserve", 4),
+                                 ("activity", "invented"), ("per_crate", 4.0),
+                                 ("roles", ["furnace", "crate1", "crate1", "crate3", "reserve"]),
+                                 ("correct_arithmetic", 1)):
+                bad = dict(spec, **{field: value})
+                target.write_text(json.dumps(bad), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    practice.ordinary_supply_lua(root)
+            for bad in (dict(spec, provider_reuse_approved=True),
+                        dict(spec, learner_record_write=True)):
+                target.write_text(json.dumps(bad), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    practice.ordinary_supply_lua(root)
+            target.write_text(json.dumps(spec)[:-1] + ', "status": "draft"}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                practice.ordinary_supply_lua(root)
+            source = root / "mods/learning-lab/factory_contract.lua"
+            source.parent.mkdir(parents=True)
+            source.write_text(valid, encoding="utf-8")
+            integration.verify_ordinary_supply_projection(root)
+            for malformed in (valid.replace("reserve = 5", "reserve = 4"),
+                              valid + valid, valid[:-1], valid.replace("BEGIN", "END")):
+                source.write_text(malformed, encoding="utf-8")
+                with self.assertRaises(integration.IntegrationError):
+                    integration.verify_ordinary_supply_projection(root)
+
+    def test_throughput_extension_is_original_and_exact(self):
+        from tools import factorio_practice as practice
+        root = self.path.parent / "throughput"
+        for path, value in ((practice.COURSE_PATH, practice.load_guided_course()),
+                            (practice.ORDINARY_SUPPLY_PATH, practice.load_ordinary_supply()),
+                            (practice.THROUGHPUT_PATH, practice.load_throughput())):
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(value), encoding="utf-8")
+        target = root / practice.THROUGHPUT_PATH
+        self.assertEqual(practice.throughput_lua(root), practice.throughput_lua())
+        spec = practice.load_throughput()
+        for field, value in (("status", "approved"), ("min_ticks", 0), ("max_ticks", 3600.0),
+                             ("prerequisite_activity", "invented"), ("correct", True),
+                             ("choices", ["click to win"]), ("provider_reuse_approved", True),
+                             ("learner_record_write", True)):
+            with self.subTest(field=field):
+                target.write_text(json.dumps(dict(spec, **{field: value})), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    practice.throughput_lua(root)
+        target.write_text(json.dumps(spec)[:-1] + ', "status": "draft"}', encoding="utf-8")
+        with self.assertRaises(ValueError):
+            practice.throughput_lua(root)
+
     def test_ratio_material_contract_refuses_substitution_and_authority_promotion(self):
         from tools import factorio_practice as practice
         root = self.path.parent / "ratio-contract"
@@ -644,6 +708,44 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
         self.write_report()
         with self.assertRaisesRegex(integration.IntegrationError, "candidate supply engine gate"):
             self.validate()
+
+    def test_ordinary_supply_gates_fail_closed(self):
+        # Synthetic parser fixture only; no claim of engine execution.
+        source = self.checkout / integration.ORDINARY_SOURCE_PATH
+        source.write_text("synthetic ordinary supply source\n", encoding="utf-8")
+        self.report["source_hashes"][integration.ORDINARY_SOURCE_PATH] = integration.sha256(source)
+        for name in integration.ORDINARY_REQUIRED_CHECKS:
+            self.report["checks"][name] = {"status": "passed", "evidence": "synthetic fixture"}
+        self.write_report()
+        for name in integration.ORDINARY_REQUIRED_CHECKS:
+            saved = self.report["checks"].pop(name)
+            self.write_report()
+            with self.subTest(gate=name), self.assertRaisesRegex(integration.IntegrationError, "ordinary supply gate"):
+                self.validate()
+            self.report["checks"][name] = saved
+            for key, value in (("status", "not_run"), ("evidence", ""), ("evidence", None)):
+                original = saved[key]
+                saved[key] = value
+                self.write_report()
+                with self.subTest(gate=name, key=key, value=value), self.assertRaisesRegex(integration.IntegrationError, "ordinary supply gate"):
+                    self.validate()
+                saved[key] = original
+
+    def test_ordinary_supply_lock_requires_policy_and_source(self):
+        self._stage_ratio_review_sources()
+        source = self.checkout / integration.ORDINARY_SOURCE_PATH
+        source.write_text("synthetic ordinary supply source\n", encoding="utf-8")
+        hashes = dict(self.hashes, **{integration.ORDINARY_SOURCE_PATH: integration.sha256(source)})
+        locked = dict(self.lock, source_hashes=hashes, revision="a" * 40, source_status="pinned",
+                      ordinary_supply_projection="required")
+        self.lock_path.write_text(json.dumps(locked), encoding="utf-8")
+        self.assertEqual(integration.load_lock(self.lock_path)["ordinary_supply_projection"], "required")
+        for bad in (dict(locked, ordinary_supply_projection="optional"),
+                    dict(locked, source_hashes=self.hashes),
+                    {k: v for k, v in locked.items() if k != "ordinary_supply_projection"}):
+            self.lock_path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(integration.IntegrationError):
+                integration.load_lock(self.lock_path)
 
     def test_pinned_reverse_refuses_dirty_schoolops_checkout(self):
         # Source binding must fail before invoking Factorio. No private output
