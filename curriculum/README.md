@@ -78,3 +78,7 @@ The [draft evidence-lineage and diagnostic-tree pilot](reasoning/grade-5-evidenc
 ## Grade 5 history–geography — settlement and civic evidence (unregistered)
 
 The [draft original settlement evidence pilot](history-geography/grade-5-settlement-evidence-pilot/README.md) develops settlement patterns, dated evidence and civic institutions with fictional records, original Trivium lessons, separate teacher keys and exposed reference tasks. The [planning scaffold](scaffolds/grade-5/history-geography.md) remains **not ready**; no actual primary-source admission, canonical IDs or learner mastery is implied. Islamic studies retains [qualified source review](scaffolds/islamic-studies-guide.md).
+
+## Grade 6 language — contrasting texts and evidence-bounded arguments (unregistered)
+
+The [draft argument and evidence pilot](language/grade-6-argument-evidence-pilot/README.md) develops claim attribution, fair contrast, bounded inference and argumentative revision with original fictional passages, prerequisite/rechecks, four Trivium episodes, complete separate keys and exposed reference rehearsal. The [Grade 6 planning scaffold](scaffolds/grade-6/language.md) remains not ready. No canonical IDs, approved independent forms or learner results. Islamic studies retains [qualified source, translation, hadith and fiqh review](scaffolds/islamic-studies-guide.md).
