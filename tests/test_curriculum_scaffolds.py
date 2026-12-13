@@ -868,3 +868,58 @@ class Grade5SettlementEvidenceDraftTests(unittest.TestCase):
         for path in (ROOT / "curriculum/README.md", BASE / "grade-5/history-geography.md"):
             self.assertIn("grade-5-settlement-evidence-pilot/README.md", path.read_text(encoding="utf-8"))
         self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
+
+
+class Grade6TriangleSimilarityDraftTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/geometry/grade-6-triangle-similarity-pilot"
+
+    def test_exact_cards_and_scale_controls(self):
+        from fractions import Fraction
+        cards = {name: tuple(map(int, (a, b, c))) for name, a, b, c in re.findall(
+            r"^\| ([A-Z]) \| (\d+) \| (\d+) \| (\d+) \|$",
+            (self.PILOT / "cards.md").read_text(encoding="utf-8"), re.M)}
+        self.assertEqual(set(cards), set("PQRUVWHKM"))
+        self.assertEqual({"W"}, {k for k, v in cards.items()
+                                  if sum(v) <= 2 * max(v) or min(v) <= 0})
+        for name, expected in (("Q", 2), ("H", 3)):
+            self.assertEqual({Fraction(a, b) for a, b in zip(cards[name], cards["P"])}, {expected})
+        for name in ("R", "K"):
+            self.assertGreater(len({Fraction(a, b) for a, b in zip(cards[name], cards["P"])}), 1)
+        self.assertGreater(len({Fraction(a, b) for a, b in zip(cards["M"], cards["U"])}), 1)
+        self.assertEqual(tuple(tuple(Fraction(x, 2) for x in pt)
+                               for pt in ((0, 0), (-4, 0), (0, 6))),
+                         ((0, 0), (-2, 0), (0, 3)))
+        self.assertEqual(Fraction(15 * 9, 2) / 30, Fraction(9, 4))
+        key = (self.PILOT / "reference-teacher.md").read_text(encoding="utf-8")
+        for phrase in ("2+3=5", "135/2", "9/4", "Third side 16", "(-2,0)"):
+            self.assertIn(phrase, key)
+
+    def test_pairs_links_and_time(self):
+        for stem, groups in (
+            ("entry", (("E", 4), ("R", 4))),
+            ("practice", (("G", 8), ("X", 4))),
+            ("reference", (("S", 10),)),
+        ):
+            expected = {f"{prefix}{i}" for prefix, count in groups for i in range(1, count + 1)}
+            prompts = (self.PILOT / f"{stem}-learner.md").read_text(encoding="utf-8")
+            answers = (self.PILOT / f"{stem}-teacher.md").read_text(encoding="utf-8")
+            for labels in (re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", prompts, re.M),
+                           re.findall(r"^\| ([ERGXS]\d+) \|", answers, re.M)):
+                self.assertEqual(expected, set(labels))
+                self.assertEqual(len(expected), len(labels))
+            self.assertNotRegex(prompts, r"\]\([^)]*teacher[^)]*\)")
+        episodes = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4, len(episodes))
+        for episode in episodes:
+            self.assertEqual(25, sum(map(int, re.findall(r"\| (\d+) \|$", episode, re.M))))
+            for art in ("Grammar:", "Logic:", "Rhetoric:"):
+                self.assertIn(art, episode)
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for dest in re.findall(r"\]\(([^)]+)\)", body):
+                if not dest.startswith(("http:", "https:", "#")):
+                    self.assertTrue((path.parent / dest.split("#")[0]).resolve().is_file(), dest)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-6/geometry.md"):
+            self.assertIn("grade-6-triangle-similarity-pilot/README.md", path.read_text(encoding="utf-8"))
+        self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
