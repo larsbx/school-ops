@@ -868,3 +868,73 @@ class Grade5SettlementEvidenceDraftTests(unittest.TestCase):
         for path in (ROOT / "curriculum/README.md", BASE / "grade-5/history-geography.md"):
             self.assertIn("grade-5-settlement-evidence-pilot/README.md", path.read_text(encoding="utf-8"))
         self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
+
+class Grade6SignedRatesPilotTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/mathematics/grade-6-signed-rates-pilot"
+
+    def test_labels_links_timing_and_status(self):
+        for learner, teacher, groups in (
+            ("entry-learner.md", "entry-teacher.md", (("E", 4), ("R", 4))),
+            ("practice-learner.md", "practice-teacher.md", (("G", 8), ("X", 4))),
+            ("reference-learner.md", "reference-teacher.md", (("S", 10),)),
+        ):
+            prompts = (self.PILOT / learner).read_text(encoding="utf-8")
+            answers = (self.PILOT / teacher).read_text(encoding="utf-8")
+            expected = {f"{prefix}{i}" for prefix, count in groups for i in range(1, count + 1)}
+            actual = re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", prompts, re.M)
+            keyed = re.findall(r"^\| ([ERGXS]\d+) \|", answers, re.M)
+            self.assertCountEqual(expected, actual)
+            self.assertCountEqual(expected, keyed)
+            self.assertNotRegex(prompts, r"\]\([^)]*teacher[^)]*\)")
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for dest in re.findall(r"\]\(([^)]+)\)", body):
+                if not dest.startswith(("http:", "https:", "#")):
+                    self.assertTrue((path.parent / dest.split("#")[0]).resolve().is_file(), dest)
+        episodes = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4, len(episodes))
+        for episode in episodes:
+            self.assertEqual(25, sum(map(int, re.findall(r"\| (\d+) \|$", episode, re.M))))
+            for art in ("Grammar:", "Logic:", "Rhetoric:"):
+                self.assertIn(art, episode)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-6/mathematics.md"):
+            self.assertIn("grade-6-signed-rates-pilot/README.md", path.read_text(encoding="utf-8"))
+        self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
+
+    def test_signed_rate_and_expression_oracles(self):
+        from fractions import Fraction
+        learner = (self.PILOT / "reference-learner.md").read_text(encoding="utf-8")
+        key = (self.PILOT / "reference-teacher.md").read_text(encoding="utf-8")
+        prompts = dict(re.findall(r"^\*\*(S\d+)\.\*\* (.*)$", learner, re.M))
+        answers = dict(re.findall(r"^\| (S\d+) \| (.*?) \|$", key, re.M))
+        start, rise, fall = map(int, re.findall(r"\d+", prompts["S1"]))
+        self.assertEqual((-start + rise, -start + rise - fall, rise - fall), (3, -1, 5))
+        for token in ("+3 m", "−1 m", "+5 m"):
+            self.assertIn(token, answers["S1"])
+        a, at, b, bt = map(int, re.findall(r"\d+", prompts["S3"]))
+        self.assertGreater(Fraction(a, at), Fraction(b, bt))
+        self.assertEqual(Fraction(1, 2), Fraction(a, at) - Fraction(b, bt))
+        for token in ("7/2 sheets/min", "3 sheets/min", "1/2 sheet/min"):
+            self.assertIn(token, answers["S3"])
+        q, t, *times = map(int, re.findall(r"\d+", prompts["S4"]))
+        self.assertEqual([5, 20, 30], [Fraction(q, t) * x for x in times])
+        self.assertIn("5 L, 20 L, 30 L", answers["S4"])
+        c, ct, d, dt, repeated = map(int, re.findall(r"\d+", prompts["S5"]))
+        self.assertEqual(d, repeated)
+        self.assertEqual(Fraction(c, ct), Fraction(d, dt))
+        self.assertIn("Both 4 pieces/min", answers["S5"])
+        initial, coefficient, *_ = map(int, re.findall(r"\d+", prompts["S6"]))
+        self.assertEqual((initial, initial + 5 * coefficient), (7, 22))
+        self.assertNotEqual(initial + 4 * coefficient, 2 * (initial + 2 * coefficient))
+        self.assertIn("19 ≠ 26", answers["S7"])
+        self.assertEqual([i for i in range(8) if 18 - 3 * i >= 0], list(range(7)))
+        self.assertIn("at 7 predicts −3", answers["S8"])
+        self.assertEqual(4 * 5, 10 + 2 * 5)
+        self.assertNotEqual(4 * 2, 10 + 2 * 2)
+        self.assertIn("R=8, W=14", answers["S9"])
+        self.assertGreater(Fraction(30, 3), 5)
+        self.assertEqual(Fraction(30, 6), 5)
+        self.assertLess(Fraction(30, 10), 5)
+        for token in ("3 min gives 10", "6 min gives 5", "10 min gives 3"):
+            self.assertIn(token, answers["S10"])
