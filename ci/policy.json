@@ -29,7 +29,8 @@
         "tests/test_bank.py",
         "tests/test_unit2_sessions.py",
         "tests/test_unit3_sessions.py",
-        "tests/test_water_pathways.py"
+        "tests/test_water_pathways.py",
+        "tests/test_grade5_reasoning_forms.py"
       ],
       "depends_on": [
         "curriculum"
@@ -211,6 +212,13 @@
       ],
       "directory": "tests",
       "pattern": "test_water_pathways.py"
+    },
+    "grade5-reasoning-forms": {
+      "components": [
+        "bank"
+      ],
+      "directory": "tests",
+      "pattern": "test_grade5_reasoning_forms.py"
     },
     "unit3-sessions": {
       "components": [
