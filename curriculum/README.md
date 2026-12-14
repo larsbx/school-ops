@@ -78,3 +78,7 @@ The [draft evidence-lineage and diagnostic-tree pilot](reasoning/grade-5-evidenc
 ## Grade 5 history–geography — settlement and civic evidence (unregistered)
 
 The [draft original settlement evidence pilot](history-geography/grade-5-settlement-evidence-pilot/README.md) develops settlement patterns, dated evidence and civic institutions with fictional records, original Trivium lessons, separate teacher keys and exposed reference tasks. The [planning scaffold](scaffolds/grade-5/history-geography.md) remains **not ready**; no actual primary-source admission, canonical IDs or learner mastery is implied. Islamic studies retains [qualified source review](scaffolds/islamic-studies-guide.md).
+
+## Grade 6 natural science — matter, forces and data claims (unregistered)
+
+The [draft matter and force evidence pilot](natural-science/grade-6-matter-force-evidence-pilot/README.md) develops ecosystem matter accounting, net force, energy partitions and matched-data critiques with original fictional records, Trivium episodes, separate keys and exposed rehearsal items. The [planning scaffold](scaffolds/grade-6/natural-science.md) remains not ready; no IDs, teaching approval or learner mastery. Islamic studies retains [qualified religious-source, translation, hadith and fiqh review](scaffolds/islamic-studies-guide.md).
