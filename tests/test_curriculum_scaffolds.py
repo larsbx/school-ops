@@ -868,3 +868,55 @@ class Grade5SettlementEvidenceDraftTests(unittest.TestCase):
         for path in (ROOT / "curriculum/README.md", BASE / "grade-5/history-geography.md"):
             self.assertIn("grade-5-settlement-evidence-pilot/README.md", path.read_text(encoding="utf-8"))
         self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
+
+
+class Grade6MatterForceEvidenceDraftTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/natural-science/grade-6-matter-force-evidence-pilot"
+
+    def test_exact_model_ledgers_and_missing_values(self):
+        body = (self.PILOT / "records.md").read_text(encoding="utf-8")
+        carbon = re.findall(r"^\| (Plant|Herbivore|Litter|Soil) \| (\d+) \| (\d+) \|$", body, re.M)
+        self.assertEqual(4, len(carbon))
+        start, end = (sum(int(r[i]) for r in carbon) for i in (1, 2))
+        self.assertEqual((80, 82), (start, end))
+        self.assertEqual(9 - 7, end - start)
+        forces = re.findall(r"^\| F\d \| (\d+) \| (\d+) \|", body, re.M)
+        self.assertEqual([4, 0, -4], [int(a) - int(b) for a, b in forces])
+        self.assertIn("| H2 | 30 | 12 | unknown |", body)
+        self.assertIn("| D | smooth | light | unknown |", body)
+        self.assertEqual(5, 50 + 6 - 51)
+        self.assertEqual(18, 30 - 12)
+        self.assertEqual(18, 28 - 10)
+        key = (self.PILOT / "reference-teacher.md").read_text(encoding="utf-8")
+        for token in ("68 g C", "8 g C", "−5 N", "18 J combined", "Unknown not zero"):
+            self.assertIn(token, key)
+
+    def test_task_pairs_links_and_episodes(self):
+        for name, groups in (
+            ("entry", (("E", 4), ("R", 4))),
+            ("practice", (("G", 8), ("X", 4))),
+            ("reference", (("S", 10),)),
+        ):
+            expected = {f"{p}{i}" for p, n in groups for i in range(1, n + 1)}
+            prompts = (self.PILOT / f"{name}-learner.md").read_text(encoding="utf-8")
+            answers = (self.PILOT / f"{name}-teacher.md").read_text(encoding="utf-8")
+            for labels in (re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", prompts, re.M),
+                           re.findall(r"^\| ([ERGXS]\d+) \|", answers, re.M)):
+                self.assertEqual(expected, set(labels))
+                self.assertEqual(len(expected), len(labels))
+            self.assertNotRegex(prompts, r"\]\([^)]*teacher[^)]*\)")
+        episodes = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4, len(episodes))
+        for episode in episodes:
+            self.assertEqual(25, sum(map(int, re.findall(r"\| (\d+) \|$", episode, re.M))))
+            for art in ("Grammar:", "Logic:", "Rhetoric:"):
+                self.assertIn(art, episode)
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for target in re.findall(r"\]\(([^)]+)\)", body):
+                if not target.startswith(("http:", "https:", "#")):
+                    self.assertTrue((path.parent / target.split("#")[0]).resolve().is_file(), target)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-6/natural-science.md"):
+            self.assertIn("grade-6-matter-force-evidence-pilot/README.md", path.read_text(encoding="utf-8"))
+        self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
