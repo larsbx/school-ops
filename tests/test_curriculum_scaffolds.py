@@ -868,3 +868,58 @@ class Grade5SettlementEvidenceDraftTests(unittest.TestCase):
         for path in (ROOT / "curriculum/README.md", BASE / "grade-5/history-geography.md"):
             self.assertIn("grade-5-settlement-evidence-pilot/README.md", path.read_text(encoding="utf-8"))
         self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
+
+
+class Grade6ConditionalWorldsDraftTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/reasoning/grade-6-conditional-worlds-pilot"
+
+    def test_cases_and_minimal_conflicts(self):
+        from itertools import product
+        expected = set(product((False, True), repeat=3))
+        for file, labels, predicates, survivors, witnesses in (
+            ("cases.md", "abcdefgh",
+             (lambda a,b,c: not a or b, lambda a,b,c: not b or not c,
+              lambda a,b,c: a, lambda a,b,c: c), "bfgh", "cagb"),
+            ("reference-learner.md", "jklmnpqr",
+             (lambda d,e,f: not d or not e, lambda d,e,f: not f or e,
+              lambda d,e,f: d, lambda d,e,f: f), "mnpr", "jlnm"),
+        ):
+            rows = re.findall(r"^\| ([a-z]) \| (yes|no) \| (yes|no) \| (yes|no) \|$", (self.PILOT / file).read_text(encoding="utf-8"), re.M)
+            values = {label: tuple(x == "yes" for x in fields) for label, *fields in rows}
+            self.assertEqual(labels, "".join(values))
+            self.assertEqual(expected, set(values.values()))
+            self.assertEqual(survivors, "".join(k for k,v in values.items() if all(p(*v) for p in predicates[:2])))
+            self.assertFalse(any(all(p(*v) for p in predicates) for v in values.values()))
+            for omitted, witness in enumerate(witnesses):
+                self.assertTrue(all(p(*values[witness]) for i,p in enumerate(predicates) if i != omitted))
+                self.assertFalse(predicates[omitted](*values[witness]))
+
+    def test_pairs_links_and_time(self):
+        for learner, teacher, groups in (
+            ("entry-learner.md", "entry-teacher.md", (("E",4),("R",4))),
+            ("practice-learner.md", "practice-teacher.md", (("G",8),("X",4))),
+            ("reference-learner.md", "reference-teacher.md", (("S",10),)),
+        ):
+            prompts = (self.PILOT / learner).read_text(encoding="utf-8")
+            answers = (self.PILOT / teacher).read_text(encoding="utf-8")
+            expected = {f"{p}{i}" for p,n in groups for i in range(1,n+1)}
+            for labels in (re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", prompts, re.M),
+                           re.findall(r"^\| ([ERGXS]\d+) \|", answers, re.M)):
+                self.assertEqual(expected, set(labels))
+                self.assertEqual(len(expected), len(labels))
+            self.assertNotRegex(prompts, r"\]\([^)]*teacher[^)]*\)")
+        lessons = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4, len(lessons))
+        for episode in lessons:
+            self.assertEqual(25, sum(map(int, re.findall(r"\| (\d+) \|$", episode, re.M))))
+            for art in ("Grammar:", "Logic:", "Rhetoric:"):
+                self.assertIn(art, episode)
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for dest in re.findall(r"\]\(([^)]+)\)", body):
+                if not dest.startswith(("http:", "https:", "#")):
+                    self.assertTrue((path.parent / dest.split("#")[0]).resolve().is_file(), dest)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-6/reasoning.md"):
+            self.assertIn("grade-6-conditional-worlds-pilot/README.md", path.read_text(encoding="utf-8"))
+        self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))

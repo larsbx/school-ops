@@ -2,7 +2,7 @@
 
 - Record kind: **planning scaffold**, not a course, unit, lesson or assessment
 - Course ID and outcome IDs: **unassigned**; do not reserve before scope approval
-- Teaching status: **not ready**; no lesson or assessment is claimed as authored
+- Teaching status: **not ready**; bounded draft pilot authored; no approved lesson or assessment
 - Intended audience: Grade 6 (skills must be checked)
 - Primary study: Logic and dialectic
 - Session length, frequency, dates and access: **not selected**
@@ -39,3 +39,7 @@ The ordering and difficulty are proposals, not grade-based prerequisite claims. 
 Agree subject scope, observed entry skills, the order and dependency of real units, course IDs, outcome IDs, assessment coverage, materials, time and calendar. Review those records under the [curriculum model](../../../docs/curriculum-model.md); keep all learner-specific records private. This scaffold does not itself establish a teaching-ready course.
 
 [Grade 6 class overview](README.md) · [K–12 index](../README.md)
+
+## Authored draft increment
+
+The [conditional-worlds pilot](../../reasoning/grade-6-conditional-worlds-pilot/README.md) develops all three investigations through finite case tables, counterexamples, explicit inconsistent-input stops and minimal conflicting subsets. Includes concrete prerequisite probes, rechecks, four lessons, guided tasks, exits and exposed reference tasks with separate keys. This does not register a course or approve any teaching or assessment.
