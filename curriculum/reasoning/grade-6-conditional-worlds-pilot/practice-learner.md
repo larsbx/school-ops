@@ -1,6 +1,6 @@
 # Guided work and independent exits — draft
 
-Use the [fictional case table](cases.md). State row letters or list their values and explain. G tasks are coached; X tasks are independent exits with no solution cues. All rules are stipulated only for this model.
+Use the [fictional case table](cases.md). State row letters or list their values and explain. G tasks are coached; X tasks are independent exits with no solution cues. All rules are stipulated only for this model. Apply only the rules explicitly named in each task; when none are named, apply only the recorded observations.
 
 **G1.** Log A yes, B unknown, C unknown. Which rows remain? Is B yes forced? Give two witnesses.
 
