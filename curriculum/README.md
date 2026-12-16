@@ -78,3 +78,7 @@ The [draft evidence-lineage and diagnostic-tree pilot](reasoning/grade-5-evidenc
 ## Grade 5 history–geography — settlement and civic evidence (unregistered)
 
 The [draft original settlement evidence pilot](history-geography/grade-5-settlement-evidence-pilot/README.md) develops settlement patterns, dated evidence and civic institutions with fictional records, original Trivium lessons, separate teacher keys and exposed reference tasks. The [planning scaffold](scaffolds/grade-5/history-geography.md) remains **not ready**; no actual primary-source admission, canonical IDs or learner mastery is implied. Islamic studies retains [qualified source review](scaffolds/islamic-studies-guide.md).
+
+## Grade 6 astronomy authoring pilot
+
+The [Earth geometry and eclipse alignment pilot](astronomy/grade-6-eclipse-alignment-pilot/README.md) supplies draft prerequisite checks, four teaching episodes, keyed rehearsal assessments and scientific model boundaries. Unregistered and not teaching-ready; no new IDs or mastery claims.

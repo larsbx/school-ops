@@ -2,7 +2,7 @@
 
 - Record kind: **planning scaffold**, not a course, unit, lesson or assessment
 - Course ID and outcome IDs: **unassigned**; do not reserve before scope approval
-- Teaching status: **not ready**; no lesson or assessment is claimed as authored
+- Teaching status: **not ready**; a bounded draft authoring pilot is linked below
 - Intended audience: Grade 6 (skills must be checked)
 - Primary study: Astronomy
 - Session length, frequency, dates and access: **not selected**
@@ -39,3 +39,7 @@ The ordering and difficulty are proposals, not grade-based prerequisite claims. 
 Agree subject scope, observed entry skills, the order and dependency of real units, course IDs, outcome IDs, assessment coverage, materials, time and calendar. Review those records under the [curriculum model](../../../docs/curriculum-model.md); keep all learner-specific records private. This scaffold does not itself establish a teaching-ready course.
 
 [Grade 6 class overview](README.md) · [K–12 index](../README.md)
+
+## Draft authored increment (not registered)
+
+The [Earth geometry and eclipse alignment pilot](../../astronomy/grade-6-eclipse-alignment-pilot/README.md) develops all three investigations with actual entry checks, lesson sequences, separate keyed tasks and an explicit toy alignment model. The proposed course sequence and adoption gates above remain unchanged.
