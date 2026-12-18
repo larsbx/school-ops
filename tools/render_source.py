@@ -290,20 +290,42 @@ def obtain(m, root, polite):
     return path, fields["sha256"], True
 
 
-def ocr_page(pdf, n, lang, tmp):
+def page_png(pdf, n, tmp):
     prefix = Path(tmp, f"p{n}")
     run(["pdftoppm", "-r", "200", "-gray", "-png", "-singlefile", "-f", str(n), "-l", str(n), str(pdf), str(prefix)])
-    out = run(["tesseract", f"{prefix}.png", "-", "-l", lang, "tsv"], env={**os.environ, "OMP_THREAD_LIMIT": "1"})
-    Path(f"{prefix}.png").unlink(missing_ok=True)
-    return tsv_text(out.stdout.decode("utf-8", "replace"))
+    return Path(f"{prefix}.png")
 
 
-def osd_vote(outputs):
-    """Language of the script most of Tesseract's confident OSD readings agree on, or None."""
-    found = (re.search(r"Script: (\w+)\s+Script confidence: ([\d.]+)", o) for o in outputs)
-    votes = Counter(m[1] for m in found if m and float(m[2]) >= 2)  # pictures yield low-confidence guesses
-    script = votes.most_common(1)[0][0] if votes else None
-    return "hi" if script == "Devanagari" else SCRIPT_LANG.get(script) if script else None
+def tess_tsv(png, models):
+    out = run(["tesseract", str(png), "-", "-l", models, "tsv"], env={**os.environ, "OMP_THREAD_LIMIT": "1"})
+    return out.stdout.decode("utf-8", "replace")
+
+
+def ocr_page(pdf, n, lang, tmp):
+    png = page_png(pdf, n, tmp)
+    try:
+        return tsv_text(tess_tsv(png, lang))
+    finally:
+        png.unlink(missing_ok=True)
+
+
+def tsv_confidence(tsv):
+    """Mean word confidence weighted by letters: a model for the wrong script reads little, and badly."""
+    words = [(float(f[10]), sum(unicodedata.category(ch)[0] == "L" for ch in f[11]))
+             for f in (row.split("\t") for row in tsv.splitlines()[1:]) if len(f) == 12 and f[0] == "5"]
+    letters = sum(n for c, n in words if c >= 0)
+    return sum(c * n for c, n in words if c >= 0) / letters if letters else 0
+
+
+TRIAL_MODELS = ("eng", "hin", "guj", "ben", "pan", "ori", "tam", "tel", "kan", "mal", "urd", "snd")
+
+
+def best_lang(scores):
+    """{model: confidence} -> language of the most confident model."""
+    if not scores:
+        return "und"
+    model = max(scores, key=scores.get)
+    return next(lang for lang, m in TESS.items() if m == model)
 
 
 def sample_pages(pages, k):
@@ -311,15 +333,16 @@ def sample_pages(pages, k):
     return pages if len(pages) <= k else [pages[len(pages) * (i + 1) // (k + 1)] for i in range(k)]
 
 
-def osd_lang(pdf, pages, tmp):
-    """Language from Tesseract's script detection on a sample of pages."""
-    def osd(n):
-        prefix = Path(tmp, f"osd{n}")
-        run(["pdftoppm", "-r", "200", "-gray", "-png", "-singlefile", "-f", str(n), "-l", str(n), str(pdf), str(prefix)])
-        out = subprocess.run(["tesseract", f"{prefix}.png", "-", "--psm", "0"], capture_output=True, text=True)
-        return out.stdout + out.stderr
+def trial_lang(pdf, pages, tmp):
+    """Language of the model that reads two sample pages most confidently. Script detection (OSD)
+    confuses Gujarati with Devanagari on these scans; trying each model does not."""
+    pngs = [page_png(pdf, n, tmp) for n in sample_pages(pages, 2)]
+    score = lambda m: sum(tsv_confidence(tess_tsv(p, m)) for p in pngs) / len(pngs)
     with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
-        return osd_vote(list(pool.map(osd, sample_pages(pages, 5)))) or "und"
+        scores = dict(zip(TRIAL_MODELS, pool.map(score, TRIAL_MODELS)))
+    for p in pngs:
+        p.unlink(missing_ok=True)
+    return best_lang(scores)
 
 
 def tess_langs(lang):
@@ -337,7 +360,7 @@ def extract_pdf(pdf, hint):
     ocr = [n for n, t in enumerate(texts, 1) if needs_ocr(t, hint)]
     good = "\n".join(t for n, t in enumerate(texts, 1) if n not in set(ocr))
     with tempfile.TemporaryDirectory() as tmp:
-        lang = hint or (detect_lang(good) if good.strip() else osd_lang(pdf, ocr, tmp) if ocr else "und")
+        lang = hint or (detect_lang(good) if good.strip() else trial_lang(pdf, ocr, tmp) if ocr else "und")
         tess = tess_langs(lang)
         with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
             for n, t in zip(ocr, pool.map(lambda n: ocr_page(pdf, n, tess, tmp), ocr)):

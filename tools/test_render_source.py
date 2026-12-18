@@ -79,15 +79,19 @@ class TessLangs(unittest.TestCase):
         self.assertEqual(r.tess_langs("und"), "eng+hin")
 
 
-class ScriptVote(unittest.TestCase):
-    def test_majority_of_confident_pages(self):
-        osd = ["Script: Gujarati\nScript confidence: 5.1", "Script: Devanagari\nScript confidence: 1.2",
-               "Script: Gujarati\nScript confidence: 3.0", "Script: Latin\nScript confidence: 4.0"]
-        self.assertEqual(r.osd_vote(osd), "gu")
+class ModelTrial(unittest.TestCase):
+    HEAD = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
 
-    def test_devanagari_reads_as_hindi_and_no_confident_page_as_none(self):
-        self.assertEqual(r.osd_vote(["Script: Devanagari\nScript confidence: 9"]), "hi")
-        self.assertIsNone(r.osd_vote(["Script: Gujarati\nScript confidence: 0.4", "error"]))
+    def test_confidence_weights_words_by_letters(self):
+        tsv = self.HEAD + "5\t1\t1\t1\t1\t1\t0\t0\t1\t1\t90\tlonger\n5\t1\t1\t1\t1\t2\t0\t0\t1\t1\t30\tab\n" \
+              "5\t1\t1\t1\t1\t3\t0\t0\t1\t1\t-1\t\n"
+        self.assertEqual(r.tsv_confidence(tsv), (90 * 6 + 30 * 2) / 8)
+        self.assertEqual(r.tsv_confidence(self.HEAD), 0)
+
+    def test_best_model_maps_to_language(self):
+        self.assertEqual(r.best_lang({"hin": 41.0, "guj": 83.5, "eng": 52.0}), "gu")
+        self.assertEqual(r.best_lang({"eng": 88.0, "hin": 60.0}), "en")
+        self.assertEqual(r.best_lang({}), "und")
 
     def test_sample_spreads_over_the_book(self):
         self.assertEqual(r.sample_pages(list(range(1, 98)), 5), [17, 33, 49, 65, 81])
