@@ -58,6 +58,13 @@ class NeedsOcr(unittest.TestCase):
         self.assertTrue(r.needs_ocr("डॉ वी. यां चा दन म ठरले ला होता सं पण जगात ने े ाला " * 8, "mr"))
 
 
+class TessLangs(unittest.TestCase):
+    def test_models(self):
+        self.assertEqual(r.tess_langs("mr"), "mar+eng")
+        self.assertEqual(r.tess_langs("en"), "eng+hin")  # bilingual Hindi-English books
+        self.assertEqual(r.tess_langs("und"), "eng+hin")
+
+
 class OcrTsv(unittest.TestCase):
     HEAD = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
 

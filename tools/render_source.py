@@ -290,6 +290,12 @@ def osd_lang(pdf, n, tmp):
     return "hi" if name == "Devanagari" else SCRIPT_LANG.get(name, "en")
 
 
+def tess_langs(lang):
+    """Tesseract models for a page: the language's own plus English; English or unknown scans add Hindi,
+    since many books in the archive are bilingual Hindi-English."""
+    return "eng+hin" if lang in ("en", "und") else "+".join(dict.fromkeys([TESS.get(lang, "eng"), "eng"]))
+
+
 def extract_pdf(pdf, hint):
     """[(page, text)], language, OCR'd page count."""
     count = int(re.search(r"Pages:\s+(\d+)", run(["pdfinfo", str(pdf)], text=True).stdout)[1])
@@ -300,7 +306,7 @@ def extract_pdf(pdf, hint):
     good = "\n".join(t for n, t in enumerate(texts, 1) if n not in set(ocr))
     with tempfile.TemporaryDirectory() as tmp:
         lang = hint or (detect_lang(good) if good.strip() else osd_lang(pdf, ocr[0], tmp) if ocr else "und")
-        tess = "+".join(dict.fromkeys([TESS.get(lang, "eng"), "eng"]))
+        tess = tess_langs(lang)
         with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
             for n, t in zip(ocr, pool.map(lambda n: ocr_page(pdf, n, tess, tmp), ocr)):
                 texts[n - 1] = t
