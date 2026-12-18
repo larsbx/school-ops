@@ -174,17 +174,17 @@ def reconcile(rows, root, retry_failed):
     return {u: requeue(r) for u, r in rows.items()}
 
 
-def load(path):
+def load(path, fields=FIELDS):
     if not path.exists():
         return {}
     lines = path.read_text(encoding="utf-8").splitlines()
-    rows = ({**dict.fromkeys(FIELDS, ""), **dict(zip(FIELDS, l.split("\t")))} for l in lines[1:] if l)
+    rows = ({**dict.fromkeys(fields, ""), **dict(zip(fields, l.split("\t")))} for l in lines[1:] if l)
     return {r["url"]: r for r in rows}
 
 
-def save(path, rows):
+def save(path, rows, fields=FIELDS):
     tmp = path.with_suffix(".tmp")
-    body = ["\t".join(FIELDS)] + ["\t".join(clean(str(rows[u][f])) for f in FIELDS) for u in sorted(rows)]
+    body = ["\t".join(fields)] + ["\t".join(clean(str(rows[u][f])) for f in fields) for u in sorted(rows)]
     tmp.write_text("\n".join(body) + "\n", encoding="utf-8")
     tmp.replace(path)
 

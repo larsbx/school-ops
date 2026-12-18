@@ -1,0 +1,148 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+import render_source as r
+
+URL = "https://www.arvindguptatoys.com/arvindgupta/14rats-hindi.pdf"
+EN = ("The children made a pinhole camera from an old box. They looked through it "
+      "and saw the world upside down, and then they drew what they saw on paper.")
+HI = "बच्चों ने एक पुराने डिब्बे से कैमरा बनाया है और उसमें से दुनिया को उल्टा देखा।"
+MR = "मुलांनी एका जुन्या खोक्यापासून कॅमेरा बनवला आहे आणि त्यातून जग उलटे पाहिले."
+KRUTIDEV = "cPpksa us ,d iqjkus fMCcs ls dSejk cuk;k vkSj mlesa ls nqfu;k dks mYVk ns[kkA " * 8
+
+
+class Script(unittest.TestCase):
+    def test_dominant_script(self):
+        self.assertEqual(r.dominant_script(EN), "Latin")
+        self.assertEqual(r.dominant_script(HI), "Devanagari")
+        self.assertEqual(r.dominant_script("తెలుగు పుస్తకం"), "Telugu")
+        self.assertEqual(r.dominant_script("اردو کتاب"), "Arabic")
+        self.assertIsNone(r.dominant_script("12 + 34 = 46 ..."))
+
+
+class Language(unittest.TestCase):
+    def test_latin_is_english(self):
+        self.assertEqual(r.detect_lang(EN), "en")
+
+    def test_devanagari_splits_hindi_and_marathi(self):
+        self.assertEqual(r.detect_lang(HI), "hi")
+        self.assertEqual(r.detect_lang(MR), "mr")
+
+    def test_unknown_without_letters(self):
+        self.assertEqual(r.detect_lang("1 2 3"), "und")
+
+    def test_url_hint(self):
+        self.assertEqual(r.url_lang(URL), "hi")
+        self.assertEqual(r.url_lang("https://x/Dr-V-Marathi.pdf"), "mr")
+        self.assertIsNone(r.url_lang("https://x/gunniwolf.pdf"))
+
+
+class NeedsOcr(unittest.TestCase):
+    def test_empty_or_sparse_page(self):
+        self.assertTrue(r.needs_ocr("", None))
+        self.assertTrue(r.needs_ocr("  12  ", None))
+
+    def test_good_text_layer(self):
+        self.assertFalse(r.needs_ocr(EN, None))
+        self.assertFalse(r.needs_ocr(HI * 3, "hi"))
+
+    def test_legacy_font_garble(self):
+        """Indic PDFs in legacy fonts (Kruti Dev etc.) extract as Latin gibberish."""
+        self.assertTrue(r.needs_ocr(KRUTIDEV, None))
+        self.assertTrue(r.needs_ocr(EN * 3, "hi"))  # Latin text where the URL promises Hindi
+
+    def test_broken_unicode_mapping(self):
+        """Indic text layers with a bad ToUnicode map: CJK/private-use junk, detached vowel signs."""
+        self.assertTrue(r.needs_ocr("हे ऐकू न चोराने 䊔᠀यां नी आपले \uff00\x00या " * 8, "mr"))
+        self.assertTrue(r.needs_ocr("डॉ वी. यां चा दन म ठरले ला होता सं पण जगात ने े ाला " * 8, "mr"))
+
+
+class OcrTsv(unittest.TestCase):
+    HEAD = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
+
+    @staticmethod
+    def row(b, p, l, conf, word):
+        return f"5\t1\t{b}\t{p}\t{l}\t1\t0\t0\t1\t1\t{conf}\t{word}\n"
+
+    def test_keeps_confident_words_by_line_and_paragraph(self):
+        tsv = self.HEAD + "".join([self.row(1, 1, 1, 91, "The"), self.row(1, 1, 1, 12, "~@#"),
+                                   self.row(1, 1, 1, 88, "rats"), self.row(1, 1, 2, 90, "ran."),
+                                   self.row(2, 1, 1, 95, "Next"), self.row(2, 1, 1, 93, "page.")])
+        self.assertEqual(r.tsv_text(tsv), "The rats\nran.\n\nNext page.")
+
+    def test_drops_lines_without_letters(self):
+        tsv = self.HEAD + self.row(1, 1, 1, 70, "|") + self.row(1, 1, 2, 70, "=") + self.row(1, 1, 3, 80, "ok")
+        self.assertEqual(r.tsv_text(tsv), "ok")
+
+
+class Paragraphs(unittest.TestCase):
+    def test_joins_wrapped_lines_and_hyphens(self):
+        text = "The chil-\ndren made\na camera.\n\nThen they\nlooked.\n"
+        self.assertEqual(r.paragraphs(text), ["The children made a camera.", "Then they looked."])
+
+    def test_drops_blank_and_number_only(self):
+        self.assertEqual(r.paragraphs("\n\n 12 \n\nText.\n"), ["Text."])
+
+
+class Html(unittest.TestCase):
+    META = {"url": URL, "sha256": "ab" * 32, "title": "14 rats"}
+
+    def test_uniform_template(self):
+        doc = r.render_html(self.META, [(1, ["a < b"]), (2, ["second"])], "hi")
+        self.assertIn('<html lang="hi">', doc)
+        self.assertIn("<title>14 rats</title>", doc)
+        self.assertIn('<section class="page" id="p1" data-page="1">', doc)
+        self.assertIn("<p>a &lt; b</p>", doc)
+        self.assertIn(URL, doc)
+        self.assertIn("ab" * 32, doc)
+
+    def test_translation_note(self):
+        doc = r.render_html(self.META, [(1, ["x"])], "en", translated_from="hi")
+        self.assertIn('<html lang="en">', doc)
+        self.assertIn("Translated from Hindi", doc)
+
+
+class Chunks(unittest.TestCase):
+    def test_groups_pages_under_limit(self):
+        pages = [(1, ["a" * 40]), (2, ["b" * 40]), (3, ["c" * 40])]
+        self.assertEqual([[n for n, _ in c] for c in r.chunks(pages, 90)], [[1, 2], [3]])
+
+    def test_oversized_page_is_its_own_chunk(self):
+        self.assertEqual(len(r.chunks([(1, ["x" * 500]), (2, ["y"])], 90)), 2)
+
+    def test_marker_round_trip(self):
+        pages = [(3, ["One.", "Two."]), (4, ["Three."])]
+        self.assertEqual(r.parse_marked(r.marked(pages)), pages)
+
+
+class Plan(unittest.TestCase):
+    def test_kind(self):
+        self.assertEqual(r.kind("application/pdf", "x.pdf"), "pdf")
+        self.assertEqual(r.kind("application/msword", "x.doc"), "office")
+        self.assertEqual(r.kind("text/html", "x.htm"), "html")
+        self.assertEqual(r.kind("image/jpeg", "x.jpg"), None)
+
+    def test_todo_skips_done_and_unrenderable(self):
+        manifest = {u: {"url": u, "status": "stored", "content_type": t, "sha256": "s"}
+                    for u, t in (("a.pdf", "application/pdf"), ("b.jpg", "image/jpeg"),
+                                 ("c.pdf", "application/pdf"), ("d.pdf", "application/pdf"))}
+        manifest["d.pdf"]["status"] = "pending"
+        index = {"a.pdf": {"url": "a.pdf", "status": "stored"}}
+        self.assertEqual(r.todo(manifest, index), ["c.pdf"])
+
+
+class Files(unittest.TestCase):
+    def test_extract_txt_pages_from_form_feeds(self):
+        self.assertEqual(r.split_pages("one\fTwo words\f"), ["one", "Two words"])
+
+    def test_index_round_trip(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "renders.tsv")
+            rows = {URL: {**dict.fromkeys(r.FIELDS, ""), "url": URL, "status": "rendered", "lang": "hi"}}
+            r.save_index(p, rows)
+            self.assertEqual(r.load_index(p), rows)
+
+
+if __name__ == "__main__":
+    unittest.main()

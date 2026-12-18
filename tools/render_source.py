@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+"""Render archived Arvind Gupta sources as uniform HTML, with English translations.
+
+Reads the archive manifest (archive_source.py) and keeps its own index,
+renders.tsv, beside it: one row per rendered source URL, metadata only. The HTML
+holds the works' full text, so it lives in the owner's private Google Drive, never
+in this repository.
+
+Pipeline per source, each step resumable from renders.tsv:
+
+  render      re-fetch the file if no verified local copy exists, extract its text
+              page by page (PDF text layer; Tesseract OCR for scanned pages or
+              legacy-font garble; office files via LibreOffice), detect the
+              language, write OUT/html/<id>.html            -> status rendered
+  --tx-jobs   non-English rows: write OUT/tx/<id>/<k>.src.txt chunks with
+              "=== page N ===" markers for translation into <k>.en.txt
+  --tx-assemble  rows whose every chunk is translated: OUT/html/<id>.en.html
+                                                              -> status translated
+  --stage     plan Drive uploads (same plan format as archive_source --stage)
+  --mark-stored  record Drive ids and delete local copies   -> status stored
+
+Status: rendered | translated | stored | skipped:<why> | failed:<why>
+"""
+import argparse
+import hashlib
+import html
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unicodedata
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script dir
+import archive_source as a  # noqa: E402
+
+FIELDS = ("url", "sha256", "kind", "lang", "pages", "ocr_pages", "chars", "status", "html", "en_html",
+          "rendered_at")
+SCRIPTS = (("Devanagari", 0x0900, 0x097F), ("Bengali", 0x0980, 0x09FF), ("Gurmukhi", 0x0A00, 0x0A7F),
+           ("Gujarati", 0x0A80, 0x0AFF), ("Oriya", 0x0B00, 0x0B7F), ("Tamil", 0x0B80, 0x0BFF),
+           ("Telugu", 0x0C00, 0x0C7F), ("Kannada", 0x0C80, 0x0CFF), ("Malayalam", 0x0D00, 0x0D7F),
+           ("Arabic", 0x0600, 0x06FF), ("Arabic", 0x0750, 0x077F), ("Arabic", 0xFB50, 0xFDFF),
+           ("Arabic", 0xFE70, 0xFEFF), ("Latin", 0x0041, 0x024F))
+SCRIPT_LANG = {"Latin": "en", "Bengali": "bn", "Gurmukhi": "pa", "Gujarati": "gu", "Oriya": "or",
+               "Tamil": "ta", "Telugu": "te", "Kannada": "kn", "Malayalam": "ml", "Arabic": "ur"}
+NAMES = {"en": "English", "hi": "Hindi", "mr": "Marathi", "bn": "Bengali", "pa": "Punjabi", "gu": "Gujarati",
+         "or": "Odia", "ta": "Tamil", "te": "Telugu", "kn": "Kannada", "ml": "Malayalam", "ur": "Urdu",
+         "und": "an undetermined language"}
+TESS = {"en": "eng", "hi": "hin", "mr": "mar", "bn": "ben", "pa": "pan", "gu": "guj", "or": "ori",
+        "ta": "tam", "te": "tel", "kn": "kan", "ml": "mal", "ur": "urd"}
+URL_LANG = (("hindi", "hi"), ("marathi", "mr"), ("urdu", "ur"), ("telugu", "te"), ("kannada", "kn"),
+            ("tamil", "ta"), ("bengali", "bn"), ("bangla", "bn"), ("malayalam", "ml"), ("odia", "or"),
+            ("oriya", "or"), ("punjabi", "pa"), ("gujarati", "gu"))
+HI_WORDS = {"है", "हैं", "और", "के", "की", "में", "नहीं", "था", "थे", "से", "को", "ने", "यह", "वह"}
+MR_WORDS = {"आहे", "आहेत", "आणि", "नाही", "होते", "होता", "हे", "व", "तो", "ती", "या", "त्या", "आपण"}
+EN_WORDS = set("the and of to a in is it that was he for on are with as they i at be this have from or one "
+               "had by but not what all were we when your can there an which their if do will each how them "
+               "then she many some so these would other into has more her two like him see time could no "
+               "make than first been its who now people my made over did down only way may very after "
+               "just where most you".split())
+OFFICE = ("msword", "ms-powerpoint", "ms-excel", "rtf", "officedocument", "opendocument")
+CHUNK_CHARS = 8000
+MARK = re.compile(r"^=== page (\d+) ===$", re.M)
+
+
+# ---- pure ---------------------------------------------------------------------
+
+def _script(ch):
+    o = ord(ch)
+    return next((name for name, lo, hi in SCRIPTS if lo <= o <= hi), None)
+
+
+def dominant_script(text):
+    counts = Counter(s for ch in text if unicodedata.category(ch)[0] in "LM" and (s := _script(ch)))
+    return counts.most_common(1)[0][0] if counts else None
+
+
+def _words(text):
+    """Whitespace/punctuation tokens; unlike \\w+ this keeps Indic vowel signs inside words."""
+    return [w for w in re.split(r"[\s.,;:!?\u0964\u0965\"'()\[\]{}<>/\\|-]+", text.lower()) if w]
+
+
+def detect_lang(text):
+    script = dominant_script(text)
+    if script != "Devanagari":
+        return SCRIPT_LANG.get(script, "und")
+    words = Counter(_words(text))
+    return "mr" if sum(words[w] for w in MR_WORDS) > sum(words[w] for w in HI_WORDS) else "hi"
+
+
+def url_lang(url):
+    low = unquote(url).lower()
+    return next((code for name, code in URL_LANG if name in low), None)
+
+
+JUNK_RANGES = ((0x1800, 0x18AF), (0x3400, 0x9FFF), (0xE000, 0xF8FF), (0xFF00, 0xFFEF), (0xFFFD, 0xFFFD))
+
+
+def garbled(text):
+    """A text layer decoded through a broken font map: CJK/private-use/control junk or detached vowel signs."""
+    letters = sum(unicodedata.category(ch)[0] == "L" for ch in text) or 1
+    junk = sum(any(lo <= ord(ch) <= hi for lo, hi in JUNK_RANGES)
+               or (unicodedata.category(ch) == "Cc" and ch not in "\n\r\t\f") for ch in text)
+    marks = [i for i, ch in enumerate(text) if unicodedata.category(ch) in ("Mn", "Mc")]
+    detached = sum(i > 0 and text[i - 1].isspace() for i in marks)
+    return junk / letters > 0.01 or (len(marks) >= 20 and detached / len(marks) > 0.05)
+
+
+def needs_ocr(text, hint):
+    """No usable text layer: too few letters, a broken font map, or Latin gibberish from legacy Indic fonts."""
+    letters = sum(unicodedata.category(ch)[0] == "L" for ch in text)
+    if letters < 40 or garbled(text):
+        return True
+    if dominant_script(text) != "Latin":
+        return False
+    if hint and hint != "en":
+        return True
+    words = _words(text)
+    return len(words) >= 30 and sum(w in EN_WORDS for w in words) / len(words) < 0.05
+
+
+def paragraphs(text):
+    text = re.sub(r"(\w)-\n(\w)", r"\1\2", text)
+    blocks = (" ".join(b.split()) for b in re.split(r"\n\s*\n", text))
+    return [b for b in blocks if any(unicodedata.category(ch)[0] == "L" for ch in b)]
+
+
+def tsv_text(tsv, min_conf=60):
+    """Tesseract TSV -> text from words with confidence >= min_conf; lines joined by \\n, paragraphs by \\n\\n."""
+    lines = {}
+    for row in tsv.splitlines()[1:]:
+        f = row.split("\t")
+        if len(f) == 12 and f[0] == "5" and f[11].strip() and float(f[10]) >= min_conf:
+            lines.setdefault((int(f[2]), int(f[3]), int(f[4])), []).append(f[11].strip())
+    kept = [(key[:2], " ".join(ws)) for key, ws in lines.items()
+            if any(unicodedata.category(ch)[0] == "L" for ch in "".join(ws))]
+    return "".join(("\n\n" if i and par != kept[i - 1][0] else "\n" if i else "") + line
+                   for i, (par, line) in enumerate(kept))
+
+
+def split_pages(text):
+    pages = text.split("\f")
+    return pages[:-1] if pages and not pages[-1].strip() else pages
+
+
+def render_html(meta, pages, lang, translated_from=None):
+    esc = html.escape
+    note = (f"<p class=\"note\">Translated from {NAMES.get(translated_from, translated_from)} by Claude "
+            f"(machine translation). Check against the original before use.</p>" if translated_from else "")
+    body = "\n".join(f'<section class="page" id="p{n}" data-page="{n}">\n<h2>Page {n}</h2>\n'
+                     + "\n".join(f"<p>{esc(p)}</p>" for p in paras) + "\n</section>" for n, paras in pages)
+    return f"""<!doctype html>
+<html lang="{lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(meta["title"])}</title>
+<style>
+body {{ font: 17px/1.6 system-ui, "Noto Sans", sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }}
+header {{ border-bottom: 1px solid #ccc; margin-bottom: 1.5rem; font-size: .9rem; color: #444; }}
+section.page h2 {{ font-size: .8rem; color: #888; border-top: 1px dotted #ccc; padding-top: .5rem; }}
+.note {{ background: #fff4d6; padding: .5rem .75rem; }}
+</style>
+</head>
+<body>
+<header>
+<h1>{esc(meta["title"])}</h1>
+<p>Source: <a href="{esc(meta["url"])}">{esc(meta["url"])}</a><br>
+SHA-256 of source file: <code>{meta["sha256"]}</code><br>
+Rights unresolved: private analysis copy. Do not share or redistribute.</p>
+{note}
+</header>
+<main>
+{body}
+</main>
+</body>
+</html>
+"""
+
+
+def chunks(pages, limit=CHUNK_CHARS):
+    out, size = [], 0
+    for page in pages:
+        n = sum(len(p) for p in page[1])
+        if out and size + n <= limit:
+            out[-1].append(page)
+            size += n
+        else:
+            out.append([page])
+            size = n
+    return out
+
+
+def marked(pages):
+    return "\n\n".join(f"=== page {n} ===\n\n" + "\n\n".join(paras) for n, paras in pages) + "\n"
+
+
+def parse_marked(text):
+    parts = MARK.split(text)[1:]
+    return [(int(n), paragraphs(body)) for n, body in zip(parts[::2], parts[1::2])]
+
+
+def kind(ctype, url):
+    ext = Path(urlsplit(url).path).suffix.lower()
+    if ctype == "application/pdf" or ext == ".pdf":
+        return "pdf"
+    if any(k in ctype for k in OFFICE) or ext in (".doc", ".docx", ".ppt", ".pptx", ".rtf", ".odt"):
+        return "office"
+    return "html" if ctype == "text/html" else None
+
+
+def todo(manifest, index):
+    done = {u for u, x in index.items() if x["status"] and not x["status"].startswith("failed")}
+    return sorted(u for u, m in manifest.items()
+                  if m["status"] in ("stored", "fetched") and kind(m["content_type"], u) and u not in done)
+
+
+def doc_id(url):
+    return hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
+
+
+def title_of(url, manifest_row):
+    return manifest_row.get("title") or a.drive_name(url)
+
+
+# ---- effects ------------------------------------------------------------------
+
+def load_index(path):
+    return a.load(path, FIELDS)
+
+
+def save_index(path, rows):
+    a.save(path, rows, FIELDS)
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, check=True, **kw)
+
+
+def obtain(m, root, polite):
+    """A local copy of the manifest row's file, fetched politely if missing; (path, sha256, fetched)."""
+    path = a.local_path(root, m["url"])
+    if path.is_file():
+        return path, a.sha256_file(path), False
+    if not polite.allowed(m["url"]):
+        raise RuntimeError("robots")
+    polite.wait(m["url"])
+    fields, _ = a.fetch(m["url"], path)
+    if fields["status"] != "fetched":
+        raise RuntimeError(fields["status"].removeprefix("failed:"))
+    return path, fields["sha256"], True
+
+
+def ocr_page(pdf, n, lang, tmp):
+    prefix = Path(tmp, f"p{n}")
+    run(["pdftoppm", "-r", "200", "-gray", "-png", "-singlefile", "-f", str(n), "-l", str(n), str(pdf), str(prefix)])
+    out = run(["tesseract", f"{prefix}.png", "-", "-l", lang, "tsv"], env={**os.environ, "OMP_THREAD_LIMIT": "1"})
+    Path(f"{prefix}.png").unlink(missing_ok=True)
+    return tsv_text(out.stdout.decode("utf-8", "replace"))
+
+
+def osd_lang(pdf, n, tmp):
+    """Language from Tesseract's script detection on page n."""
+    prefix = Path(tmp, f"osd{n}")
+    run(["pdftoppm", "-r", "200", "-gray", "-png", "-singlefile", "-f", str(n), "-l", str(n), str(pdf), str(prefix)])
+    out = subprocess.run(["tesseract", f"{prefix}.png", "-", "--psm", "0"], capture_output=True, text=True)
+    script = re.search(r"Script: (\w+)\s+Script confidence: ([\d.]+)", out.stdout + out.stderr)
+    script = script if script and float(script[2]) >= 2 else None  # pictures yield low-confidence guesses
+    name = {"Han": None, "Bengali": "Bengali", "Latin": "Latin"}.get(script and script[1], script and script[1])
+    return "hi" if name == "Devanagari" else SCRIPT_LANG.get(name, "en")
+
+
+def extract_pdf(pdf, hint):
+    """[(page, text)], language, OCR'd page count."""
+    count = int(re.search(r"Pages:\s+(\d+)", run(["pdfinfo", str(pdf)], text=True).stdout)[1])
+    layer = subprocess.run(["pdftotext", "-enc", "UTF-8", str(pdf), "-"], capture_output=True)
+    texts = split_pages(layer.stdout.decode("utf-8", "replace")) if layer.returncode == 0 else []
+    texts = (texts + [""] * count)[:count]
+    ocr = [n for n, t in enumerate(texts, 1) if needs_ocr(t, hint)]
+    good = "\n".join(t for n, t in enumerate(texts, 1) if n not in set(ocr))
+    with tempfile.TemporaryDirectory() as tmp:
+        lang = hint or (detect_lang(good) if good.strip() else osd_lang(pdf, ocr[0], tmp) if ocr else "und")
+        tess = "+".join(dict.fromkeys([TESS.get(lang, "eng"), "eng"]))
+        with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
+            for n, t in zip(ocr, pool.map(lambda n: ocr_page(pdf, n, tess, tmp), ocr)):
+                texts[n - 1] = t
+    final = detect_lang("\n".join(texts))
+    return list(enumerate(texts, 1)), (final if final != "und" else lang), len(ocr)
+
+
+def extract(path, m, hint):
+    k = kind(m["content_type"], m["url"])
+    if k == "pdf":
+        return extract_pdf(path, hint)
+    with tempfile.TemporaryDirectory() as tmp:
+        ext = Path(urlsplit(m["url"]).path).suffix.lower() or (".html" if k == "html" else ".doc")
+        src = Path(tmp, "source" + ext)
+        shutil.copyfile(path, src)
+        if k == "html":
+            text = run(["pandoc", "-f", "html", "-t", "plain", "--wrap=none", str(src)], text=True).stdout
+            return [(1, text)], detect_lang(text), 0
+        run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", tmp, str(src)], timeout=600)
+        return extract_pdf(Path(tmp, "source.pdf"), hint)
+
+
+def render_one(m, root, out, polite):
+    path, sha, fetched = obtain(m, root, polite)
+    try:
+        pages, lang, ocr = extract(path, m, url_lang(m["url"]))
+    finally:
+        if fetched and m["status"] == "stored":
+            path.unlink(missing_ok=True)
+    paras = [(n, paragraphs(t)) for n, t in pages]
+    meta = {"url": m["url"], "sha256": sha, "title": title_of(m["url"], m)}
+    did = doc_id(m["url"])
+    (out / "html").mkdir(parents=True, exist_ok=True)
+    (out / "text").mkdir(parents=True, exist_ok=True)
+    Path(out, "html", f"{did}.html").write_text(render_html(meta, paras, lang), encoding="utf-8")
+    Path(out, "text", f"{did}.json").write_text(json.dumps({"meta": meta, "lang": lang, "pages": paras},
+                                                           ensure_ascii=False), encoding="utf-8")
+    return {"sha256": sha, "kind": kind(m["content_type"], m["url"]), "lang": lang, "pages": len(pages),
+            "ocr_pages": ocr, "chars": sum(len(p) for _, ps in paras for p in ps), "status": "rendered"}
+
+
+def render_batch(manifest, index, args, polite):
+    for url in todo(manifest, index)[:args.batch_size]:
+        base = {**dict.fromkeys(FIELDS, ""), **index.get(url, {}), "url": url, "rendered_at": a.now()}
+        try:
+            index[url] = {**base, **render_one(manifest[url], args.archive, args.out, polite)}
+        except (RuntimeError, subprocess.SubprocessError, OSError, ValueError, TypeError) as e:
+            index[url] = {**base, "status": f"failed:{type(e).__name__ if not str(e) else str(e)[:40]}"}
+        x = index[url]
+        print(f"{x['status']:<10} {x['lang']:<3} {x['pages']:>4}p {x['ocr_pages']:>4}ocr  {url}", flush=True)
+    return index
+
+
+def needs_translation(x):
+    return x["status"] == "rendered" and x["lang"] not in ("en", "und")
+
+
+def tx_jobs(index, out):
+    jobs = []
+    for url, x in sorted(index.items()):
+        did = doc_id(url)
+        text = Path(out, "text", f"{did}.json")
+        if not needs_translation(x) or not text.is_file():
+            continue
+        doc = json.loads(text.read_text(encoding="utf-8"))
+        for k, chunk in enumerate(chunks([tuple(p) for p in doc["pages"] if p[1]]), 1):
+            src = Path(out, "tx", did, f"{k:03}.src.txt")
+            src.parent.mkdir(parents=True, exist_ok=True)
+            if not src.with_name(f"{k:03}.en.txt").is_file():
+                src.write_text(marked(chunk), encoding="utf-8")
+                jobs.append({"url": url, "lang": NAMES[x["lang"]], "src": str(src),
+                             "dst": str(src.with_name(f"{k:03}.en.txt")), "chars": sum(len(q) for _, ps in chunk for q in ps)})
+    return jobs
+
+
+def tx_assemble(index, out):
+    done = []
+    for url, x in index.items():
+        did, tx = doc_id(url), Path(out, "tx", doc_id(url))
+        srcs = sorted(tx.glob("*.src.txt")) if tx.is_dir() else []
+        if not needs_translation(x) or not srcs or not all(s.with_name(s.name[:3] + ".en.txt").is_file() for s in srcs):
+            continue
+        doc = json.loads(Path(out, "text", f"{did}.json").read_text(encoding="utf-8"))
+        pages = [p for s in srcs for p in parse_marked(s.with_name(s.name[:3] + ".en.txt").read_text(encoding="utf-8"))]
+        Path(out, "html", f"{did}.en.html").write_text(
+            render_html(doc["meta"], pages, "en", translated_from=x["lang"]), encoding="utf-8")
+        index[url] = {**x, "status": "translated"}
+        done.append(url)
+    return done
+
+
+def upload_plan(index, out, translate):
+    """Rows ready for Drive: English/undetermined once rendered, others once translated (or untranslated
+    when translation is off)."""
+    plan = []
+    for url, x in sorted(index.items()):
+        ready = x["status"] == "translated" or (x["status"] == "rendered" and (not translate or not needs_translation(x)))
+        if not ready:
+            continue
+        did, name = doc_id(url), a.drive_name(url)
+        for suffix, folder in ((".html", "html"), (".en.html", "html-en")):
+            p = Path(out, "html", did + suffix)
+            if p.is_file():
+                plan.append({"url": url, "name": name + suffix, "folder": folder, "parts": [
+                    {"path": str(p), "title": name + suffix, "sha256": a.sha256_file(p),
+                     "bytes": p.stat().st_size, "mime": "text/html"}]})
+    return plan
+
+
+def mark_stored(index, plan, results, out):
+    """results: {(url, folder): id}. A row is stored when all its planned files have ids."""
+    by_url = {}
+    for e in plan:
+        by_url.setdefault(e["url"], []).append(e)
+    stored = []
+    for url, entries in by_url.items():
+        ids = {e["folder"]: results.get((url, e["folder"])) for e in entries}
+        if all(ids.values()):
+            index[url] = {**index[url], "status": "stored", "html": "gdrive:" + (ids.get("html") or ""),
+                          "en_html": "gdrive:" + ids["html-en"] if ids.get("html-en") else ""}
+            did = doc_id(url)
+            for p in (Path(out, "html", did + ".html"), Path(out, "html", did + ".en.html"),
+                      Path(out, "text", did + ".json")):
+                p.unlink(missing_ok=True)
+            shutil.rmtree(Path(out, "tx", did), ignore_errors=True)
+            stored.append(url)
+    return stored
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    here = Path(__file__).resolve().parent.parent / "resources/sources/arvindguptatoys"
+    ap.add_argument("--manifest-dir", type=Path, default=here)
+    ap.add_argument("--archive", type=Path, required=True, help="local download root (archive_source --archive)")
+    ap.add_argument("--out", type=Path, required=True, help="working directory for HTML, text and chunks")
+    ap.add_argument("--batch-size", type=int, default=25)
+    ap.add_argument("--batches", type=int, default=1, help="render batches to run; 0 = until done")
+    ap.add_argument("--delay", type=float, default=10.0)
+    ap.add_argument("--ia-delay", type=float, default=2.0)
+    ap.add_argument("--only", type=Path, metavar="FILE", help="render only the URLs listed in FILE")
+    ap.add_argument("--tx-jobs", type=Path, metavar="JSONL", help="write translation chunk jobs, then exit")
+    ap.add_argument("--tx-assemble", action="store_true", help="build English HTML from finished chunks")
+    ap.add_argument("--stage", type=Path, metavar="JSONL", help="write the Drive upload plan, then exit")
+    ap.add_argument("--no-translate", action="store_true", help="with --stage: upload untranslated rows too")
+    ap.add_argument("--mark-stored", type=Path, nargs="+", metavar="RESULTS",
+                    help='with --stage PLAN: JSONL {"url", "folder" (or "part"), "id"} upload results')
+    ap.add_argument("--git", choices=("off", "commit", "push"), default="off")
+    ap.add_argument("--trailer", default="")
+    args = ap.parse_args(argv)
+    index_path = args.manifest_dir / "renders.tsv"
+    index, manifest = load_index(index_path), a.load(args.manifest_dir / "manifest.tsv")
+    if args.only:
+        only = set(args.only.read_text(encoding="utf-8").split())
+        manifest = {u: m for u, m in manifest.items() if u in only}
+    commit = (lambda msg: a.git_commit([index_path], f"{msg}\n\n{args.trailer}".strip(), push=args.git == "push")
+              if args.git != "off" else None)
+
+    if args.tx_jobs:
+        jobs = tx_jobs(index, args.out)
+        args.tx_jobs.write_text("".join(json.dumps(j, ensure_ascii=False) + "\n" for j in jobs), encoding="utf-8")
+        print(f"{len(jobs)} chunks, {sum(j['chars'] for j in jobs)} chars -> {args.tx_jobs}")
+        return
+    if args.tx_assemble:
+        done = tx_assemble(index, args.out)
+        save_index(index_path, index)
+        print(f"translated {len(done)} sources")
+        return commit(f"Render Arvind Gupta sources: {len(done)} translated to English") if done else None
+    if args.stage and not args.mark_stored:
+        plan = upload_plan(index, args.out, not args.no_translate)
+        args.stage.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in plan), encoding="utf-8")
+        print(f"staged {len(plan)} HTML files in {args.stage}")
+        return
+    if args.mark_stored:
+        plan = [json.loads(l) for l in args.stage.read_text(encoding="utf-8").splitlines() if l]
+        results = {(r["url"], r.get("folder", r.get("part"))): r["id"] for f in args.mark_stored
+                   for r in map(json.loads, f.read_text(encoding="utf-8").splitlines()) if r.get("id")}
+        stored = mark_stored(index, plan, results, args.out)
+        save_index(index_path, index)
+        print(f"stored {len(stored)} sources")
+        return commit(f"Render Arvind Gupta sources: {len(stored)} stored in Google Drive") if stored else None
+
+    polite = a.Polite({a.HOST: args.delay, a.IA: args.ia_delay})
+    n = 0
+    while (args.batches == 0 or n < args.batches) and todo(manifest, index):
+        n += 1
+        index = render_batch(manifest, index, args, polite)
+        save_index(index_path, index)
+        counts = Counter(x["status"].split(":")[0] for x in index.values())
+        print(dict(counts), flush=True)
+        commit(f"Render Arvind Gupta sources: {counts['rendered']} rendered, {counts['stored']} stored, "
+               f"{counts['failed']} failed")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

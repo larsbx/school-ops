@@ -83,6 +83,44 @@ python3 -I tools/archive_source.py --archive $A --stage $S --mark-stored $S/resu
 - **Running alongside the crawler:** the crawler re-reads `stored` marks before each
   save, so `--mark-stored` can run while a crawl is in progress.
 
+## Rendered HTML and English translations
+
+[renders.tsv](renders.tsv) indexes a uniform HTML rendering of every stored PDF,
+office document and HTML page, for extracting exercises and activities in later
+curriculum work. The HTML holds the works' full text, so it lives only in the private
+Drive folders *html (original language)* and *html (English translations)*. The repo
+keeps the converter, [../../../tools/render_source.py](../../../tools/render_source.py),
+and this metadata.
+
+Columns: `url`, `sha256` (source file rendered), `kind` (`pdf`, `office`, `html`),
+`lang` (ISO 639-1, detected from the text and the URL), `pages`, `ocr_pages`
+(pages read by Tesseract), `chars`, `status`, `html` and `en_html` (Drive ids), and
+`rendered_at`.
+
+| Status | Meaning |
+| --- | --- |
+| `rendered` | Original-language HTML written locally |
+| `translated` | English HTML assembled from translated chunks |
+| `stored` | All HTML for the row is in Drive |
+| `failed:<why>` | Fetch, conversion or OCR error; retried on the next run |
+
+Each page becomes `<section class="page" id="pN">`. Every file names its source URL
+and hash and says that rights are unresolved. English files are Claude translations
+and say so. Check them against the original before using them in teaching material.
+
+```sh
+python3 -I tools/render_source.py --archive A --out OUT --batches 0 --git push   # render
+python3 -I tools/render_source.py --archive A --out OUT --tx-jobs OUT/jobs.jsonl  # chunks to translate
+python3 -I tools/render_source.py --archive A --out OUT --tx-assemble             # English HTML
+python3 -I tools/render_source.py --archive A --out OUT --stage OUT/plan.jsonl    # Drive upload plan
+python3 -I tools/render_source.py --archive A --out OUT --stage OUT/plan.jsonl --mark-stored RESULTS
+```
+
+Re-fetching is polite in the same way as the crawl. Text comes from the PDF text
+layer. Pages without one, and Indic pages set in legacy fonts that extract as Latin
+gibberish, are OCR'd with Tesseract (`tesseract-ocr` plus the `hin mar ben pan guj ori
+tam tel kan mal urd` packs). Office files are converted to PDF with LibreOffice first.
+
 ## Archive paths and offline validation
 
 New copies use `<host>/_urls/<digest-prefix>/<sha256-of-url>` below the archive
