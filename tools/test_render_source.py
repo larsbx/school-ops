@@ -152,6 +152,14 @@ class Chunks(unittest.TestCase):
         self.assertEqual(r.parse_marked(r.marked(pages)), pages)
 
 
+    def test_translation_must_keep_its_source_pages(self):
+        src = r.marked([(3, ["Ek."]), (4, ["Do."])])
+        self.assertTrue(r.same_pages(src, "=== page 3 ===\n\nOne.\n\n=== page 4 ===\n\nTwo.\n"))
+        self.assertTrue(r.same_pages(src, "=== page 3 ===\n\nOne.\n\n=== page 4 ===\n\n"))  # empty page kept
+        self.assertFalse(r.same_pages(src, "=== page 3 ===\n\nOne. Two.\n"))                 # page dropped
+        self.assertFalse(r.same_pages(src, src + "\n=== page 5 ===\n\nThree.\n"))         # another chunk's page
+
+
 class Plan(unittest.TestCase):
     def test_kind(self):
         self.assertEqual(r.kind("application/pdf", "x.pdf"), "pdf")

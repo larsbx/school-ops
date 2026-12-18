@@ -413,12 +413,24 @@ def tx_jobs(index, out):
     return jobs
 
 
+def same_pages(src, dst):
+    """A translated chunk carries exactly its source's page markers, in order."""
+    return MARK.findall(src) == MARK.findall(dst)
+
+
 def tx_assemble(index, out):
+    """Assemble English HTML for rows whose chunks are all translated; skip (and report) rows where a
+    chunk's page markers differ from its source's, since its pages would land in the wrong place."""
     done = []
     for url, x in index.items():
         did, tx = doc_id(url), Path(out, "tx", doc_id(url))
         srcs = sorted(tx.glob("*.src.txt")) if tx.is_dir() else []
         if not needs_translation(x) or not srcs or not all(s.with_name(s.name[:3] + ".en.txt").is_file() for s in srcs):
+            continue
+        bad = [s.name[:3] for s in srcs if not same_pages(
+            s.read_text(encoding="utf-8"), s.with_name(s.name[:3] + ".en.txt").read_text(encoding="utf-8"))]
+        if bad:
+            print(f"page markers differ in chunks {bad}; not assembled: {url}", file=sys.stderr)
             continue
         doc = json.loads(Path(out, "text", f"{did}.json").read_text(encoding="utf-8"))
         pages = [p for s in srcs for p in parse_marked(s.with_name(s.name[:3] + ".en.txt").read_text(encoding="utf-8"))]
