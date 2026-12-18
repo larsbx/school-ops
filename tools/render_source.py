@@ -98,6 +98,18 @@ def detect_lang(text):
     return "mr" if sum(words[w] for w in MR_WORDS) > sum(words[w] for w in HI_WORDS) else "hi"
 
 
+LANG_SCRIPT = {**{lang: script for script, lang in SCRIPT_LANG.items()},
+               "hi": "Devanagari", "mr": "Devanagari", "ne": "Devanagari", "sa": "Devanagari",
+               "sd": "Arabic", "as": "Bengali"}
+
+
+def settle_lang(hint, detected):
+    """Detection fixes the script; a URL hint naming a language of that script picks among them."""
+    if detected == "und":
+        return hint or "und"
+    return hint if hint and LANG_SCRIPT.get(hint) == LANG_SCRIPT.get(detected) else detected
+
+
 def url_lang(url):
     low = unquote(url).lower()
     return next((code for name, code in URL_LANG if name in low), None)
@@ -313,8 +325,7 @@ def extract_pdf(pdf, hint):
         with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
             for n, t in zip(ocr, pool.map(lambda n: ocr_page(pdf, n, tess, tmp), ocr)):
                 texts[n - 1] = t
-    final = detect_lang("\n".join(texts))
-    return list(enumerate(texts, 1)), (final if final != "und" else lang), len(ocr)
+    return list(enumerate(texts, 1)), settle_lang(hint, detect_lang("\n".join(texts))), len(ocr)
 
 
 def extract(path, m, hint):
@@ -327,7 +338,7 @@ def extract(path, m, hint):
         shutil.copyfile(path, src)
         if k == "html":
             text = run(["pandoc", "-f", "html", "-t", "plain", "--wrap=none", str(src)], text=True).stdout
-            return [(1, text)], detect_lang(text), 0
+            return [(1, text)], settle_lang(hint, detect_lang(text)), 0
         run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", tmp, str(src)], timeout=600)
         return extract_pdf(Path(tmp, "source.pdf"), hint)
 

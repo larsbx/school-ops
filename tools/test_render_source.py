@@ -40,6 +40,14 @@ class Language(unittest.TestCase):
         self.assertEqual(r.tess_langs("sd"), "snd+eng")
         self.assertTrue(set(r.TESS) <= set(r.NAMES))
 
+    def test_url_hint_refines_detection_within_a_script(self):
+        self.assertEqual(r.settle_lang("sd", "ur"), "sd")  # both Arabic script
+        self.assertEqual(r.settle_lang("mr", "hi"), "mr")  # both Devanagari
+        self.assertEqual(r.settle_lang("hi", "en"), "en")  # an English edition of a Hindi-named book
+        self.assertEqual(r.settle_lang(None, "ta"), "ta")
+        self.assertEqual(r.settle_lang("te", "und"), "te")
+        self.assertTrue(set(r.TESS) <= set(r.LANG_SCRIPT))
+
 
 class NeedsOcr(unittest.TestCase):
     def test_empty_or_sparse_page(self):
