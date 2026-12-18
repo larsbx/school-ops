@@ -37,6 +37,9 @@ class Language(unittest.TestCase):
         self.assertEqual(r.url_lang("https://x/Dr-V-Marathi.pdf"), "mr")
         self.assertIsNone(r.url_lang("https://x/gunniwolf.pdf"))
         self.assertEqual(r.url_lang("https://x/10.sindhi-jolly-family.pdf"), "sd")  # Arabic script, not Urdu
+        self.assertEqual(r.url_lang("https://x/16.%20NBTM-g-tottochan.pdf"), "gu")  # NBT series language letter
+        self.assertEqual(r.url_lang("https://x/2.%20nbtm-h-bori-pul.pdf"), "hi")
+        self.assertEqual(r.url_lang("https://x/nbt-e-kites.pdf"), "en")
         self.assertEqual(r.tess_langs("sd"), "snd+eng")
         self.assertTrue(set(r.TESS) <= set(r.NAMES))
 
@@ -74,6 +77,21 @@ class TessLangs(unittest.TestCase):
         self.assertEqual(r.tess_langs("mr"), "mar+eng")
         self.assertEqual(r.tess_langs("en"), "eng+hin")  # bilingual Hindi-English books
         self.assertEqual(r.tess_langs("und"), "eng+hin")
+
+
+class ScriptVote(unittest.TestCase):
+    def test_majority_of_confident_pages(self):
+        osd = ["Script: Gujarati\nScript confidence: 5.1", "Script: Devanagari\nScript confidence: 1.2",
+               "Script: Gujarati\nScript confidence: 3.0", "Script: Latin\nScript confidence: 4.0"]
+        self.assertEqual(r.osd_vote(osd), "gu")
+
+    def test_devanagari_reads_as_hindi_and_no_confident_page_as_none(self):
+        self.assertEqual(r.osd_vote(["Script: Devanagari\nScript confidence: 9"]), "hi")
+        self.assertIsNone(r.osd_vote(["Script: Gujarati\nScript confidence: 0.4", "error"]))
+
+    def test_sample_spreads_over_the_book(self):
+        self.assertEqual(r.sample_pages(list(range(1, 98)), 5), [17, 33, 49, 65, 81])
+        self.assertEqual(r.sample_pages([2, 3], 5), [2, 3])
 
 
 class OcrTsv(unittest.TestCase):

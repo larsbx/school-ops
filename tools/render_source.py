@@ -110,9 +110,13 @@ def settle_lang(hint, detected):
     return hint if hint and LANG_SCRIPT.get(hint) == LANG_SCRIPT.get(detected) else detected
 
 
+NBT_LANG = {"e": "en", "h": "hi", "m": "mr", "g": "gu"}  # National Book Trust file names: nbt[m]-<letter>-
+
+
 def url_lang(url):
     low = unquote(url).lower()
-    return next((code for name, code in URL_LANG if name in low), None)
+    nbt = re.search(r"nbtm?-([a-z])-", low)
+    return next((code for name, code in URL_LANG if name in low), NBT_LANG.get(nbt[1]) if nbt else None)
 
 
 JUNK_RANGES = ((0x1800, 0x18AF), (0x3400, 0x9FFF), (0xE000, 0xF8FF), (0xFF00, 0xFFEF), (0xFFFD, 0xFFFD))
@@ -294,15 +298,28 @@ def ocr_page(pdf, n, lang, tmp):
     return tsv_text(out.stdout.decode("utf-8", "replace"))
 
 
-def osd_lang(pdf, n, tmp):
-    """Language from Tesseract's script detection on page n."""
-    prefix = Path(tmp, f"osd{n}")
-    run(["pdftoppm", "-r", "200", "-gray", "-png", "-singlefile", "-f", str(n), "-l", str(n), str(pdf), str(prefix)])
-    out = subprocess.run(["tesseract", f"{prefix}.png", "-", "--psm", "0"], capture_output=True, text=True)
-    script = re.search(r"Script: (\w+)\s+Script confidence: ([\d.]+)", out.stdout + out.stderr)
-    script = script if script and float(script[2]) >= 2 else None  # pictures yield low-confidence guesses
-    name = {"Han": None, "Bengali": "Bengali", "Latin": "Latin"}.get(script and script[1], script and script[1])
-    return "hi" if name == "Devanagari" else SCRIPT_LANG.get(name, "en")
+def osd_vote(outputs):
+    """Language of the script most of Tesseract's confident OSD readings agree on, or None."""
+    found = (re.search(r"Script: (\w+)\s+Script confidence: ([\d.]+)", o) for o in outputs)
+    votes = Counter(m[1] for m in found if m and float(m[2]) >= 2)  # pictures yield low-confidence guesses
+    script = votes.most_common(1)[0][0] if votes else None
+    return "hi" if script == "Devanagari" else SCRIPT_LANG.get(script) if script else None
+
+
+def sample_pages(pages, k):
+    """Up to k pages spread evenly through the body (covers and end matter carry little text)."""
+    return pages if len(pages) <= k else [pages[len(pages) * (i + 1) // (k + 1)] for i in range(k)]
+
+
+def osd_lang(pdf, pages, tmp):
+    """Language from Tesseract's script detection on a sample of pages."""
+    def osd(n):
+        prefix = Path(tmp, f"osd{n}")
+        run(["pdftoppm", "-r", "200", "-gray", "-png", "-singlefile", "-f", str(n), "-l", str(n), str(pdf), str(prefix)])
+        out = subprocess.run(["tesseract", f"{prefix}.png", "-", "--psm", "0"], capture_output=True, text=True)
+        return out.stdout + out.stderr
+    with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
+        return osd_vote(list(pool.map(osd, sample_pages(pages, 5)))) or "und"
 
 
 def tess_langs(lang):
@@ -320,7 +337,7 @@ def extract_pdf(pdf, hint):
     ocr = [n for n, t in enumerate(texts, 1) if needs_ocr(t, hint)]
     good = "\n".join(t for n, t in enumerate(texts, 1) if n not in set(ocr))
     with tempfile.TemporaryDirectory() as tmp:
-        lang = hint or (detect_lang(good) if good.strip() else osd_lang(pdf, ocr[0], tmp) if ocr else "und")
+        lang = hint or (detect_lang(good) if good.strip() else osd_lang(pdf, ocr, tmp) if ocr else "und")
         tess = tess_langs(lang)
         with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
             for n, t in zip(ocr, pool.map(lambda n: ocr_page(pdf, n, tess, tmp), ocr)):
