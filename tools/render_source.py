@@ -22,6 +22,7 @@ Pipeline per source, each step resumable from renders.tsv:
 Status: rendered | translated | stored | skipped:<why> | failed:<why>
 """
 import argparse
+import fcntl
 import hashlib
 import html
 import json
@@ -235,8 +236,21 @@ def load_index(path):
     return a.load(path, FIELDS)
 
 
+RANK = {"rendered": 1, "translated": 2, "stored": 3}
+
+
+def merge_index(disk, mem):
+    """Rows advanced on disk by a concurrent process (rendered < translated < stored) beat stale memory."""
+    rank = lambda x: RANK.get(x["status"], 0)
+    return {**disk, **{u: x if u not in disk or rank(x) >= rank(disk[u]) else disk[u] for u, x in mem.items()}}
+
+
 def save_index(path, rows):
-    a.save(path, rows, FIELDS)
+    """Merge with the file under an exclusive lock, so renderer and stage/mark runs can overlap."""
+    key = hashlib.sha256(str(Path(path).resolve()).encode()).hexdigest()[:16]
+    with open(Path(tempfile.gettempdir(), f"render-index-{key}.lock"), "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        a.save(path, merge_index(load_index(path) if Path(path).is_file() else {}, rows), FIELDS)
 
 
 def run(cmd, **kw):

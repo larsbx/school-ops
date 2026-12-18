@@ -143,6 +143,24 @@ class Files(unittest.TestCase):
             r.save_index(p, rows)
             self.assertEqual(r.load_index(p), rows)
 
+    def test_save_keeps_rows_advanced_by_a_concurrent_process(self):
+        row = lambda u, st: {**dict.fromkeys(r.FIELDS, ""), "url": u, "status": st}
+        other = URL + "?2"
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "renders.tsv")
+            r.save_index(p, {URL: row(URL, "stored"), other: row(other, "rendered")})
+            r.save_index(p, {URL: row(URL, "rendered"), "new": row("new", "rendered")})  # stale in-memory copy
+            self.assertEqual({u: x["status"] for u, x in r.load_index(p).items()},
+                             {URL: "stored", other: "rendered", "new": "rendered"})
+
+
+class Merge(unittest.TestCase):
+    def test_further_status_wins_and_ties_go_to_memory(self):
+        disk = {"a": {"status": "stored"}, "b": {"status": "rendered", "lang": "hi"}, "c": {"status": "translated"}}
+        mem = {"a": {"status": "translated"}, "b": {"status": "rendered", "lang": "mr"}, "d": {"status": "failed:x"}}
+        self.assertEqual(r.merge_index(disk, mem), {"a": {"status": "stored"}, "b": {"status": "rendered", "lang": "mr"},
+                                                    "c": {"status": "translated"}, "d": {"status": "failed:x"}})
+
 
 if __name__ == "__main__":
     unittest.main()
