@@ -52,12 +52,15 @@ SCRIPT_LANG = {"Latin": "en", "Bengali": "bn", "Gurmukhi": "pa", "Gujarati": "gu
                "Tamil": "ta", "Telugu": "te", "Kannada": "kn", "Malayalam": "ml", "Arabic": "ur"}
 NAMES = {"en": "English", "hi": "Hindi", "mr": "Marathi", "bn": "Bengali", "pa": "Punjabi", "gu": "Gujarati",
          "or": "Odia", "ta": "Tamil", "te": "Telugu", "kn": "Kannada", "ml": "Malayalam", "ur": "Urdu",
+         "sd": "Sindhi", "as": "Assamese", "ne": "Nepali", "sa": "Sanskrit",
          "und": "an undetermined language"}
 TESS = {"en": "eng", "hi": "hin", "mr": "mar", "bn": "ben", "pa": "pan", "gu": "guj", "or": "ori",
-        "ta": "tam", "te": "tel", "kn": "kan", "ml": "mal", "ur": "urd"}
+        "ta": "tam", "te": "tel", "kn": "kan", "ml": "mal", "ur": "urd",
+        "sd": "snd", "as": "asm", "ne": "nep", "sa": "san"}
 URL_LANG = (("hindi", "hi"), ("marathi", "mr"), ("urdu", "ur"), ("telugu", "te"), ("kannada", "kn"),
             ("tamil", "ta"), ("bengali", "bn"), ("bangla", "bn"), ("malayalam", "ml"), ("odia", "or"),
-            ("oriya", "or"), ("punjabi", "pa"), ("gujarati", "gu"))
+            ("oriya", "or"), ("punjabi", "pa"), ("gujarati", "gu"),
+            ("sindhi", "sd"), ("assamese", "as"), ("nepali", "ne"), ("sanskrit", "sa"))
 HI_WORDS = {"है", "हैं", "और", "के", "की", "में", "नहीं", "था", "थे", "से", "को", "ने", "यह", "वह"}
 MR_WORDS = {"आहे", "आहेत", "आणि", "नाही", "होते", "होता", "हे", "व", "तो", "ती", "या", "त्या", "आपण"}
 EN_WORDS = set("the and of to a in is it that was he for on are with as they i at be this have from or one "

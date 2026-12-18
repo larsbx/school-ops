@@ -36,6 +36,9 @@ class Language(unittest.TestCase):
         self.assertEqual(r.url_lang(URL), "hi")
         self.assertEqual(r.url_lang("https://x/Dr-V-Marathi.pdf"), "mr")
         self.assertIsNone(r.url_lang("https://x/gunniwolf.pdf"))
+        self.assertEqual(r.url_lang("https://x/10.sindhi-jolly-family.pdf"), "sd")  # Arabic script, not Urdu
+        self.assertEqual(r.tess_langs("sd"), "snd+eng")
+        self.assertTrue(set(r.TESS) <= set(r.NAMES))
 
 
 class NeedsOcr(unittest.TestCase):
