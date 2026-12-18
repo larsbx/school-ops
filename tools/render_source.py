@@ -309,22 +309,22 @@ def ocr_page(pdf, n, lang, tmp):
         png.unlink(missing_ok=True)
 
 
-def tsv_confidence(tsv):
-    """Mean word confidence weighted by letters: a model for the wrong script reads little, and badly."""
-    words = [(float(f[10]), sum(unicodedata.category(ch)[0] == "L" for ch in f[11]))
-             for f in (row.split("\t") for row in tsv.splitlines()[1:]) if len(f) == 12 and f[0] == "5"]
-    letters = sum(n for c, n in words if c >= 0)
-    return sum(c * n for c, n in words if c >= 0) / letters if letters else 0
+def tsv_letters(tsv, min_conf=60):
+    """Letters in confidently read words: a model for the wrong script reads little, and badly."""
+    return sum(sum(unicodedata.category(ch)[0] == "L" for ch in f[11])
+               for f in (row.split("\t") for row in tsv.splitlines()[1:])
+               if len(f) == 12 and f[0] == "5" and float(f[10]) >= min_conf)
 
 
 TRIAL_MODELS = ("eng", "hin", "guj", "ben", "pan", "ori", "tam", "tel", "kan", "mal", "urd", "snd")
+TRIAL_MIN = 100  # confident letters below which the sample pages are too bare to tell
 
 
 def best_lang(scores):
-    """{model: confidence} -> language of the most confident model."""
-    if not scores:
+    """{model: confident letters} -> language of the model that reads most, if it reads enough."""
+    model = max(scores, key=scores.get, default=None)
+    if model is None or scores[model] < TRIAL_MIN:
         return "und"
-    model = max(scores, key=scores.get)
     return next(lang for lang, m in TESS.items() if m == model)
 
 
@@ -334,10 +334,10 @@ def sample_pages(pages, k):
 
 
 def trial_lang(pdf, pages, tmp):
-    """Language of the model that reads two sample pages most confidently. Script detection (OSD)
-    confuses Gujarati with Devanagari on these scans; trying each model does not."""
-    pngs = [page_png(pdf, n, tmp) for n in sample_pages(pages, 2)]
-    score = lambda m: sum(tsv_confidence(tess_tsv(p, m)) for p in pngs) / len(pngs)
+    """Script of the model that reads six sample pages best. Script detection (OSD) confuses Gujarati
+    with Devanagari on these scans; trying each model does not. Hindi vs Marathi is left to the text."""
+    pngs = [page_png(pdf, n, tmp) for n in sample_pages(pages, 6)]
+    score = lambda m: sum(tsv_letters(tess_tsv(p, m)) for p in pngs)
     with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
         scores = dict(zip(TRIAL_MODELS, pool.map(score, TRIAL_MODELS)))
     for p in pngs:

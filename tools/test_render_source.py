@@ -82,16 +82,21 @@ class TessLangs(unittest.TestCase):
 class ModelTrial(unittest.TestCase):
     HEAD = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
 
-    def test_confidence_weights_words_by_letters(self):
+    def test_counts_letters_of_confident_words(self):
         tsv = self.HEAD + "5\t1\t1\t1\t1\t1\t0\t0\t1\t1\t90\tlonger\n5\t1\t1\t1\t1\t2\t0\t0\t1\t1\t30\tab\n" \
-              "5\t1\t1\t1\t1\t3\t0\t0\t1\t1\t-1\t\n"
-        self.assertEqual(r.tsv_confidence(tsv), (90 * 6 + 30 * 2) / 8)
-        self.assertEqual(r.tsv_confidence(self.HEAD), 0)
+              "5\t1\t1\t1\t1\t3\t0\t0\t1\t1\t-1\t\n5\t1\t1\t1\t1\t4\t0\t0\t1\t1\t75\t7-a!\n"
+        self.assertEqual(r.tsv_letters(tsv), 6 + 1)
+        self.assertEqual(r.tsv_letters(self.HEAD), 0)
 
     def test_best_model_maps_to_language(self):
-        self.assertEqual(r.best_lang({"hin": 41.0, "guj": 83.5, "eng": 52.0}), "gu")
-        self.assertEqual(r.best_lang({"eng": 88.0, "hin": 60.0}), "en")
+        self.assertEqual(r.best_lang({"hin": 1395, "guj": 4398, "eng": 915}), "gu")
+        self.assertEqual(r.best_lang({"eng": 880, "hin": 600}), "en")
         self.assertEqual(r.best_lang({}), "und")
+
+    def test_too_little_text_is_undetermined(self):
+        """Picture books: a few stray letters on the sample pages decide nothing."""
+        self.assertEqual(r.best_lang({"eng": 13, "guj": 12, "hin": 2}), "und")
+        self.assertEqual(r.best_lang({"hin": r.TRIAL_MIN, "eng": 0}), "hi")
 
     def test_sample_spreads_over_the_book(self):
         self.assertEqual(r.sample_pages(list(range(1, 98)), 5), [17, 33, 49, 65, 81])
