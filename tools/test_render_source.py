@@ -138,6 +138,19 @@ class Plan(unittest.TestCase):
         index = {"a.pdf": {"url": "a.pdf", "status": "stored"}}
         self.assertEqual(r.todo(manifest, index), ["c.pdf"])
 
+    def test_upload_waits_for_translation(self):
+        row = lambda u, lang, st: {**dict.fromkeys(r.FIELDS, ""), "url": u, "lang": lang, "status": st}
+        index = {u: row(u, lang, st) for u, lang, st in (("en.pdf", "en", "rendered"), ("hi.pdf", "hi", "rendered"),
+                                                         ("mr.pdf", "mr", "translated"), ("x.pdf", "en", "stored"))}
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, "html").mkdir()
+            for u in index:
+                Path(d, "html", r.doc_id(u) + ".html").write_text("<p>x</p>")
+            Path(d, "html", r.doc_id("mr.pdf") + ".en.html").write_text("<p>x</p>")
+            plan = r.upload_plan(index, d)
+        self.assertEqual(sorted((e["url"], e["folder"]) for e in plan),
+                         [("en.pdf", "html"), ("mr.pdf", "html"), ("mr.pdf", "html-en")])
+
 
 class Files(unittest.TestCase):
     def test_extract_txt_pages_from_form_feeds(self):

@@ -398,12 +398,12 @@ def tx_assemble(index, out):
     return done
 
 
-def upload_plan(index, out, translate):
-    """Rows ready for Drive: English/undetermined once rendered, others once translated (or untranslated
-    when translation is off)."""
+def upload_plan(index, out):
+    """Rows ready for Drive: English/undetermined once rendered, others once translated. A row becomes
+    `stored` when uploaded, so uploading an untranslated row would end its translation."""
     plan = []
     for url, x in sorted(index.items()):
-        ready = x["status"] == "translated" or (x["status"] == "rendered" and (not translate or not needs_translation(x)))
+        ready = x["status"] == "translated" or (x["status"] == "rendered" and not needs_translation(x))
         if not ready:
             continue
         did, name = doc_id(url), a.drive_name(url)
@@ -450,7 +450,6 @@ def main(argv=None):
     ap.add_argument("--tx-jobs", type=Path, metavar="JSONL", help="write translation chunk jobs, then exit")
     ap.add_argument("--tx-assemble", action="store_true", help="build English HTML from finished chunks")
     ap.add_argument("--stage", type=Path, metavar="JSONL", help="write the Drive upload plan, then exit")
-    ap.add_argument("--no-translate", action="store_true", help="with --stage: upload untranslated rows too")
     ap.add_argument("--mark-stored", type=Path, nargs="+", metavar="RESULTS",
                     help='with --stage PLAN: JSONL {"url", "folder" (or "part"), "id"} upload results')
     ap.add_argument("--git", choices=("off", "commit", "push"), default="off")
@@ -475,7 +474,7 @@ def main(argv=None):
         print(f"translated {len(done)} sources")
         return commit(f"Render Arvind Gupta sources: {len(done)} translated to English") if done else None
     if args.stage and not args.mark_stored:
-        plan = upload_plan(index, args.out, not args.no_translate)
+        plan = upload_plan(index, args.out)
         args.stage.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in plan), encoding="utf-8")
         print(f"staged {len(plan)} HTML files in {args.stage}")
         return
