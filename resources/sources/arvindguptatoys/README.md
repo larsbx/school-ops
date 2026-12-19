@@ -94,23 +94,37 @@ and this metadata.
 
 Columns: `url`, `sha256` (source file rendered), `kind` (`pdf`, `office`, `html`),
 `lang` (ISO 639-1, detected from the text and the URL), `pages`, `ocr_pages`
-(pages read by Tesseract), `chars`, `status`, `html` and `en_html` (Drive ids), and
-`rendered_at`.
+(pages read by Tesseract), `chars`, `status`, `html` and `en_html` (Drive ids),
+`rendered_at`, and for non-English rows `scope`, `en_title` and `summary`.
+
+Non-English rows are triaged before translation. A reader looks at the title and
+opening pages and sets `scope`:
+
+- `full`: activity, toy, science, mathematics or teaching books, the likely sources of
+  exercises. These are translated in full.
+- `summary`: everything else, such as fiction, poetry, essays and magazines. These get
+  an English title and a short summary (at most 600 characters) instead of a
+  translation. The summary is catalogue metadata written by Claude, not the work's
+  text.
+
+Rows translated before triage existed have an empty `scope` and full translations.
 
 | Status | Meaning |
 | --- | --- |
 | `rendered` | Original-language HTML written locally |
-| `translated` | English HTML assembled from translated chunks |
+| `translated` | English HTML ready: assembled translation (`scope` full or empty) or summary page (`scope` summary) |
 | `stored` | All HTML for the row is in Drive |
 | `failed:<why>` | Fetch, conversion or OCR error; retried on the next run |
 
 Each page becomes `<section class="page" id="pN">`. Every file names its source URL
-and hash and says that rights are unresolved. English files are Claude translations
-and say so. Check them against the original before using them in teaching material.
+and hash and says that rights are unresolved. English files are Claude translations or,
+for summary-scope rows, Claude summaries, and say which. Check them against the original before using them in teaching material.
 
 ```sh
 python3 -I tools/render_source.py --archive A --out OUT --batches 0 --git push   # render
-python3 -I tools/render_source.py --archive A --out OUT --tx-jobs OUT/jobs.jsonl  # chunks to translate
+python3 -I tools/render_source.py --archive A --out OUT --triage-jobs OUT/triage.jsonl  # samples to triage
+python3 -I tools/render_source.py --archive A --out OUT --triage RESULTS          # scopes, titles, summaries
+python3 -I tools/render_source.py --archive A --out OUT --tx-jobs OUT/jobs.jsonl  # full-scope chunks
 python3 -I tools/render_source.py --archive A --out OUT --tx-assemble             # English HTML
 python3 -I tools/render_source.py --archive A --out OUT --stage OUT/plan.jsonl    # Drive upload plan
 python3 -I tools/render_source.py --archive A --out OUT --stage OUT/plan.jsonl --mark-stored RESULTS

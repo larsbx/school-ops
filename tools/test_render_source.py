@@ -147,6 +147,14 @@ class Html(unittest.TestCase):
         self.assertIn('<html lang="en">', doc)
         self.assertIn("Translated from Hindi", doc)
 
+    def test_summary_page_says_it_is_not_a_translation(self):
+        doc = r.render_html(self.META, [], "en", summary=("Fourteen <rats>", "A counting story.", "hi"))
+        self.assertIn("English summary of the Hindi original", doc)
+        self.assertIn("not a translation", doc)
+        self.assertIn("<h2>Fourteen &lt;rats&gt;</h2>", doc)
+        self.assertIn("<p>A counting story.</p>", doc)
+        self.assertNotIn('class="page"', doc)
+
 
 class Chunks(unittest.TestCase):
     def test_groups_pages_under_limit(self):
@@ -184,10 +192,12 @@ class Plan(unittest.TestCase):
         index = {"a.pdf": {"url": "a.pdf", "status": "stored"}}
         self.assertEqual(r.todo(manifest, index), ["c.pdf"])
 
-    def test_upload_waits_for_translation(self):
-        row = lambda u, lang, st: {**dict.fromkeys(r.FIELDS, ""), "url": u, "lang": lang, "status": st}
-        index = {u: row(u, lang, st) for u, lang, st in (("en.pdf", "en", "rendered"), ("hi.pdf", "hi", "rendered"),
-                                                         ("mr.pdf", "mr", "translated"), ("x.pdf", "en", "stored"))}
+    def test_upload_waits_for_triage_and_translation(self):
+        row = lambda u, lang, st, scope="": {**dict.fromkeys(r.FIELDS, ""), "url": u, "lang": lang, "status": st,
+                                             "scope": scope}
+        index = {u: row(u, *rest) for u, *rest in (("en.pdf", "en", "rendered"), ("hi.pdf", "hi", "rendered"),
+                                                   ("gu.pdf", "gu", "rendered", "full"),
+                                                   ("mr.pdf", "mr", "translated"), ("x.pdf", "en", "stored"))}
         with tempfile.TemporaryDirectory() as d:
             Path(d, "html").mkdir()
             for u in index:
@@ -196,6 +206,66 @@ class Plan(unittest.TestCase):
             plan = r.upload_plan(index, d)
         self.assertEqual(sorted((e["url"], e["folder"]) for e in plan),
                          [("en.pdf", "html"), ("mr.pdf", "html"), ("mr.pdf", "html-en")])
+
+
+class Triage(unittest.TestCase):
+    row = staticmethod(lambda lang="hi", scope="", status="rendered": {
+        **dict.fromkeys(r.FIELDS, ""), "url": URL, "lang": lang, "status": status, "scope": scope})
+
+    def test_only_triaged_full_books_are_translated(self):
+        self.assertTrue(r.needs_triage(self.row()))
+        self.assertFalse(r.needs_triage(self.row(lang="en")))
+        self.assertFalse(r.needs_triage(self.row(scope="summary")))
+        self.assertFalse(r.needs_translation(self.row()))
+        self.assertTrue(r.needs_translation(self.row(scope="full")))
+        self.assertFalse(r.needs_translation(self.row(scope="summary")))
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.out = Path(self.dir.name)
+        for sub in ("html", "text"):
+            (self.out / sub).mkdir()
+        doc = {"meta": {"url": URL, "sha256": "ab" * 32, "title": "14 rats"}, "pages": [[1, [HI]], [2, [HI]]]}
+        (self.out / "text" / (r.doc_id(URL) + ".json")).write_text(r.json.dumps(doc), encoding="utf-8")
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_job_carries_a_sample_of_the_opening_pages(self):
+        [job] = r.triage_jobs({URL: self.row()}, self.out)
+        self.assertEqual((job["url"], job["lang"], job["title"]), (URL, "Hindi", "14 rats"))
+        self.assertEqual(Path(job["sample"]).read_text(encoding="utf-8"), r.marked([(1, [HI]), (2, [HI])]))
+        self.assertEqual(r.triage_jobs({URL: self.row(scope="full")}, self.out), [])
+
+    def test_summary_scope_gets_an_english_summary_page(self):
+        index = {URL: self.row()}
+        ok = r.apply_triage(index, self.out, [{"url": URL, "scope": "summary", "en_title": "Fourteen rats",
+                                               "summary": "A counting\tstory\nabout rats."}])
+        self.assertEqual(ok, [URL])
+        x = index[URL]
+        self.assertEqual((x["status"], x["scope"], x["en_title"], x["summary"]),
+                         ("translated", "summary", "Fourteen rats", "A counting story about rats."))
+        self.assertIn("English summary of the Hindi original",
+                      (self.out / "html" / (r.doc_id(URL) + ".en.html")).read_text(encoding="utf-8"))
+
+    def test_full_scope_waits_for_translation(self):
+        index = {URL: self.row()}
+        r.apply_triage(index, self.out, [{"url": URL, "scope": "full", "en_title": "Fourteen rats",
+                                          "summary": "Making toys from waste."}])
+        self.assertEqual((index[URL]["status"], index[URL]["scope"]), ("rendered", "full"))
+        self.assertTrue(r.needs_translation(index[URL]))
+
+    def test_rejects_bad_or_stale_results(self):
+        bad = [{"url": URL, "scope": "maybe", "en_title": "T", "summary": "S"},
+               {"url": URL, "scope": "summary", "en_title": "", "summary": "S"},
+               {"url": URL, "scope": "summary", "en_title": "T", "summary": "x" * (r.SUMMARY_MAX + 1)},
+               {"url": "other.pdf", "scope": "full", "en_title": "T", "summary": "S"}]
+        index = {URL: self.row()}
+        self.assertEqual(r.apply_triage(index, self.out, bad), [])
+        self.assertEqual(index[URL]["scope"], "")
+        index = {URL: self.row(scope="full")}  # already triaged
+        self.assertEqual(r.apply_triage(index, self.out, [{"url": URL, "scope": "summary", "en_title": "T",
+                                                           "summary": "S"}]), [])
 
 
 class Files(unittest.TestCase):
@@ -226,6 +296,12 @@ class Merge(unittest.TestCase):
         mem = {"a": {"status": "translated"}, "b": {"status": "rendered", "lang": "mr"}, "d": {"status": "failed:x"}}
         self.assertEqual(r.merge_index(disk, mem), {"a": {"status": "stored"}, "b": {"status": "rendered", "lang": "mr"},
                                                     "c": {"status": "translated"}, "d": {"status": "failed:x"}})
+
+    def test_tie_keeps_fields_only_disk_has(self):
+        """A stale renderer copy must not erase a triage scope written meanwhile."""
+        disk = {"a": {"status": "rendered", "lang": "hi", "scope": "full"}}
+        mem = {"a": {"status": "rendered", "lang": "hi", "scope": ""}}
+        self.assertEqual(r.merge_index(disk, mem)["a"]["scope"], "full")
 
 
 if __name__ == "__main__":

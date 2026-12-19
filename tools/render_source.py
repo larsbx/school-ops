@@ -12,7 +12,12 @@ Pipeline per source, each step resumable from renders.tsv:
               page by page (PDF text layer; Tesseract OCR for scanned pages or
               legacy-font garble; office files via LibreOffice), detect the
               language, write OUT/html/<id>.html            -> status rendered
-  --tx-jobs   non-English rows: write OUT/tx/<id>/<k>.src.txt chunks with
+  --triage-jobs  non-English rows: write OUT/triage/<id>.txt, the opening pages,
+              for a reader to choose a scope and give an English title and summary
+  --triage    record scope, en_title, summary. scope full: translate in full;
+              scope summary: OUT/html/<id>.en.html is the English summary
+                                                              -> status translated
+  --tx-jobs   full-scope rows: write OUT/tx/<id>/<k>.src.txt chunks with
               "=== page N ===" markers for translation into <k>.en.txt
   --tx-assemble  rows whose every chunk is translated: OUT/html/<id>.en.html
                                                               -> status translated
@@ -42,7 +47,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # -I drops the script 
 import archive_source as a  # noqa: E402
 
 FIELDS = ("url", "sha256", "kind", "lang", "pages", "ocr_pages", "chars", "status", "html", "en_html",
-          "rendered_at")
+          "rendered_at", "scope", "en_title", "summary")
+SCOPES = ("full", "summary")  # triage of non-English books: translate in full, or summarise in English
+SUMMARY_MAX = 600
+SAMPLE_CHARS = 4000
 SCRIPTS = (("Devanagari", 0x0900, 0x097F), ("Bengali", 0x0980, 0x09FF), ("Gurmukhi", 0x0A00, 0x0A7F),
            ("Gujarati", 0x0A80, 0x0AFF), ("Oriya", 0x0B00, 0x0B7F), ("Tamil", 0x0B80, 0x0BFF),
            ("Telugu", 0x0C00, 0x0C7F), ("Kannada", 0x0C80, 0x0CFF), ("Malayalam", 0x0D00, 0x0D7F),
@@ -169,12 +177,17 @@ def split_pages(text):
     return pages[:-1] if pages and not pages[-1].strip() else pages
 
 
-def render_html(meta, pages, lang, translated_from=None):
+def render_html(meta, pages, lang, translated_from=None, summary=None):
+    """summary: (English title, summary, source language) renders a summary page in place of pages."""
     esc = html.escape
     note = (f"<p class=\"note\">Translated from {NAMES.get(translated_from, translated_from)} by Claude "
-            f"(machine translation). Check against the original before use.</p>" if translated_from else "")
-    body = "\n".join(f'<section class="page" id="p{n}" data-page="{n}">\n<h2>Page {n}</h2>\n'
-                     + "\n".join(f"<p>{esc(p)}</p>" for p in paras) + "\n</section>" for n, paras in pages)
+            f"(machine translation). Check against the original before use.</p>" if translated_from else
+            f"<p class=\"note\">English summary of the {NAMES.get(summary[2], summary[2])} original by Claude "
+            f"(machine summary, not a translation). Check against the original before use.</p>" if summary else "")
+    body = (f'<section class="summary">\n<h2>{esc(summary[0])}</h2>\n<p>{esc(summary[1])}</p>\n</section>'
+            if summary else
+            "\n".join(f'<section class="page" id="p{n}" data-page="{n}">\n<h2>Page {n}</h2>\n'
+                      + "\n".join(f"<p>{esc(p)}</p>" for p in paras) + "\n</section>" for n, paras in pages))
     return f"""<!doctype html>
 <html lang="{lang}">
 <head>
@@ -261,7 +274,9 @@ RANK = {"rendered": 1, "translated": 2, "stored": 3}
 def merge_index(disk, mem):
     """Rows advanced on disk by a concurrent process (rendered < translated < stored) beat stale memory."""
     rank = lambda x: RANK.get(x["status"], 0)
-    return {**disk, **{u: x if u not in disk or rank(x) >= rank(disk[u]) else disk[u] for u, x in mem.items()}}
+    pick = lambda d, m: (m if rank(m) > rank(d) else d if rank(d) > rank(m)
+                         else {**d, **{k: v for k, v in m.items() if v}})  # tie: memory, keeping disk-only fields
+    return {**disk, **{u: x if u not in disk else pick(disk[u], x) for u, x in mem.items()}}
 
 
 def save_index(path, rows):
@@ -414,8 +429,64 @@ def render_batch(manifest, index, args, polite):
     return index
 
 
+def english(x):
+    return x["lang"] in ("en", "und")
+
+
+def needs_triage(x):
+    return x["status"] == "rendered" and not english(x) and not x["scope"]
+
+
 def needs_translation(x):
-    return x["status"] == "rendered" and x["lang"] not in ("en", "und")
+    return x["status"] == "rendered" and not english(x) and x["scope"] == "full"
+
+
+def opening(pages, limit=SAMPLE_CHARS):
+    """Leading pages whose text fits the limit (at least one), for triage."""
+    taken, size = [], 0
+    for n, paras in pages:
+        size += sum(len(p) for p in paras)
+        if taken and size > limit:
+            break
+        taken.append((n, paras))
+    return taken
+
+
+def triage_jobs(index, out):
+    jobs = []
+    for url, x in sorted(index.items()):
+        text = Path(out, "text", f"{doc_id(url)}.json")
+        if not needs_triage(x) or not text.is_file():
+            continue
+        doc = json.loads(text.read_text(encoding="utf-8"))
+        sample = Path(out, "triage", f"{doc_id(url)}.txt")
+        sample.parent.mkdir(parents=True, exist_ok=True)
+        sample.write_text(marked(opening([tuple(p) for p in doc["pages"] if p[1]])), encoding="utf-8")
+        jobs.append({"url": url, "lang": NAMES[x["lang"]], "title": doc["meta"]["title"], "pages": x["pages"],
+                     "sample": str(sample)})
+    return jobs
+
+
+def apply_triage(index, out, results):
+    """results: [{url, scope, en_title, summary}]. Full-scope rows wait for translation; summary-scope rows
+    get an English summary page and are ready to upload. Invalid or stale results are reported and skipped."""
+    done = []
+    for t in results:
+        x = index.get(t.get("url"))
+        title, summary = a.clean(t.get("en_title")), a.clean(t.get("summary"))
+        if not (x and needs_triage(x) and t.get("scope") in SCOPES and title and summary
+                and len(summary) <= SUMMARY_MAX):
+            print(f"triage result skipped: {t.get('url')}", file=sys.stderr)
+            continue
+        x = {**x, "scope": t["scope"], "en_title": title, "summary": summary}
+        if t["scope"] == "summary":
+            meta = json.loads(Path(out, "text", f"{doc_id(x['url'])}.json").read_text(encoding="utf-8"))["meta"]
+            Path(out, "html", f"{doc_id(x['url'])}.en.html").write_text(
+                render_html(meta, [], "en", summary=(title, summary, x["lang"])), encoding="utf-8")
+            x["status"] = "translated"
+        index[x["url"]] = x
+        done.append(x["url"])
+    return done
 
 
 def tx_jobs(index, out):
@@ -465,11 +536,11 @@ def tx_assemble(index, out):
 
 
 def upload_plan(index, out):
-    """Rows ready for Drive: English/undetermined once rendered, others once translated. A row becomes
-    `stored` when uploaded, so uploading an untranslated row would end its translation."""
+    """Rows ready for Drive: English/undetermined once rendered, others once translated or summarised. A
+    row becomes `stored` when uploaded, so uploading an untriaged or untranslated row would end its work."""
     plan = []
     for url, x in sorted(index.items()):
-        ready = x["status"] == "translated" or (x["status"] == "rendered" and not needs_translation(x))
+        ready = x["status"] == "translated" or (x["status"] == "rendered" and english(x))
         if not ready:
             continue
         did, name = doc_id(url), a.drive_name(url)
@@ -513,6 +584,9 @@ def main(argv=None):
     ap.add_argument("--delay", type=float, default=10.0)
     ap.add_argument("--ia-delay", type=float, default=2.0)
     ap.add_argument("--only", type=Path, metavar="FILE", help="render only the URLs listed in FILE")
+    ap.add_argument("--triage-jobs", type=Path, metavar="JSONL", help="write triage jobs for non-English rows")
+    ap.add_argument("--triage", type=Path, nargs="+", metavar="RESULTS",
+                    help="apply JSONL triage results {url, scope: full|summary, en_title, summary}")
     ap.add_argument("--tx-jobs", type=Path, metavar="JSONL", help="write translation chunk jobs, then exit")
     ap.add_argument("--tx-assemble", action="store_true", help="build English HTML from finished chunks")
     ap.add_argument("--stage", type=Path, metavar="JSONL", help="write the Drive upload plan, then exit")
@@ -529,6 +603,18 @@ def main(argv=None):
     commit = (lambda msg: a.git_commit([index_path], f"{msg}\n\n{args.trailer}".strip(), push=args.git == "push")
               if args.git != "off" else None)
 
+    if args.triage_jobs:
+        jobs = triage_jobs(index, args.out)
+        args.triage_jobs.write_text("".join(json.dumps(j, ensure_ascii=False) + "\n" for j in jobs), encoding="utf-8")
+        print(f"{len(jobs)} triage jobs -> {args.triage_jobs}")
+        return
+    if args.triage:
+        results = [json.loads(l) for f in args.triage for l in f.read_text(encoding="utf-8").splitlines() if l]
+        done = apply_triage(index, args.out, results)
+        save_index(index_path, index)
+        scopes = Counter(index[u]["scope"] for u in done)
+        print(f"triaged {len(done)} sources: {dict(scopes)}")
+        return commit(f"Render Arvind Gupta sources: {len(done)} triaged") if done else None
     if args.tx_jobs:
         jobs = tx_jobs(index, args.out)
         args.tx_jobs.write_text("".join(json.dumps(j, ensure_ascii=False) + "\n" for j in jobs), encoding="utf-8")
