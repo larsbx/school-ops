@@ -104,6 +104,35 @@ class ModelTrial(unittest.TestCase):
         self.assertEqual(r.sample_pages([2, 3], 5), [2, 3])
 
 
+class OcrLang(unittest.TestCase):
+    """The language whose models OCR a book's scanned pages."""
+    def trial(self, result):
+        calls = []
+        return calls, (lambda: calls.append(1) or result)
+
+    def test_url_hint_wins_without_a_trial(self):
+        calls, trial = self.trial("pa")
+        self.assertEqual(r.ocr_lang("te", "Paper folding", [3, 4], trial), "te")
+        self.assertEqual(calls, [])
+
+    def test_scanned_pages_are_tried_even_beside_an_english_text_layer(self):
+        """A Punjabi book with an English foreword in its text layer: OCR its scans as Punjabi."""
+        calls, trial = self.trial("pa")
+        self.assertEqual(r.ocr_lang(None, "Geometry by paper folding was written by", [3, 4], trial), "pa")
+        self.assertEqual(calls, [1])
+
+    def test_undetermined_trial_falls_back_to_the_text_layer(self):
+        """Picture pages decide nothing: keep the language the text layer shows."""
+        self.assertEqual(r.ocr_lang(None, "the boy and the kite", [5], self.trial("und")[1]), "en")
+        self.assertEqual(r.ocr_lang(None, "", [5], self.trial("und")[1]), "und")
+
+    def test_no_scanned_pages_uses_the_text_layer(self):
+        calls, trial = self.trial("pa")
+        self.assertEqual(r.ocr_lang(None, "the boy and the kite", [], trial), "en")
+        self.assertEqual(r.ocr_lang(None, "", [], trial), "und")
+        self.assertEqual(calls, [])
+
+
 class OcrTsv(unittest.TestCase):
     HEAD = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
 

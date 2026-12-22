@@ -360,6 +360,14 @@ def trial_lang(pdf, pages, tmp):
     return best_lang(scores)
 
 
+def ocr_lang(hint, good, ocr, trial):
+    """Language whose models read the scanned pages: the URL hint, else the model trial on those pages
+    (a text layer in another language, such as an English foreword, says nothing about the scans),
+    else the text layer's language."""
+    tried = trial() if ocr and not hint else "und"
+    return hint or (tried if tried != "und" else detect_lang(good) if good.strip() else "und")
+
+
 def tess_langs(lang):
     """Tesseract models for a page: the language's own plus English; English or unknown scans add Hindi,
     since many books in the archive are bilingual Hindi-English."""
@@ -375,7 +383,7 @@ def extract_pdf(pdf, hint):
     ocr = [n for n, t in enumerate(texts, 1) if needs_ocr(t, hint)]
     good = "\n".join(t for n, t in enumerate(texts, 1) if n not in set(ocr))
     with tempfile.TemporaryDirectory() as tmp:
-        lang = hint or (detect_lang(good) if good.strip() else trial_lang(pdf, ocr, tmp) if ocr else "und")
+        lang = ocr_lang(hint, good, ocr, lambda: trial_lang(pdf, ocr, tmp))
         tess = tess_langs(lang)
         with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
             for n, t in zip(ocr, pool.map(lambda n: ocr_page(pdf, n, tess, tmp), ocr)):
