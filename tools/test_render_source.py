@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import render_source as r
@@ -288,6 +289,27 @@ class Files(unittest.TestCase):
             r.save_index(p, {URL: row(URL, "rendered"), "new": row("new", "rendered")})  # stale in-memory copy
             self.assertEqual({u: x["status"] for u, x in r.load_index(p).items()},
                              {URL: "stored", other: "rendered", "new": "rendered"})
+
+
+class RenderStep(unittest.TestCase):
+    def test_renderer_saves_only_its_batch_and_keeps_rows_changed_meanwhile(self):
+        """A same-status edit made on disk during a batch (e.g. a replaced Drive id) must survive."""
+        row = lambda u, **kw: {**dict.fromkeys(r.FIELDS, ""), "url": u, **kw}
+        other, new = URL + "?2", URL + "?3"
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d, "renders.tsv")
+            r.save_index(p, {other: row(other, status="stored", en_html="gdrive:old")})
+            def fake_render(m, root, out, polite):
+                disk = r.load_index(p)
+                r.save_index(p, {other: {**disk[other], "en_html": "gdrive:new"}})
+                return {"status": "rendered", "lang": "en"}
+            manifest = {new: {"url": new, "status": "stored", "content_type": "application/pdf"}}
+            args = type("A", (), {"batch_size": 5, "archive": Path(d), "out": Path(d)})
+            with mock.patch.object(r, "render_one", fake_render):
+                index = r.render_step(manifest, p, args, None)
+            self.assertEqual(r.load_index(p)[other]["en_html"], "gdrive:new")
+            self.assertEqual(index[other]["en_html"], "gdrive:new")
+            self.assertEqual(index[new]["status"], "rendered")
 
 
 class Merge(unittest.TestCase):

@@ -429,6 +429,16 @@ def render_batch(manifest, index, args, polite):
     return index
 
 
+def render_step(manifest, index_path, args, polite):
+    """Render one batch against a fresh index and save only that batch's rows, so edits made on disk
+    meanwhile (triage, stored ids, replaced files) are never overwritten by a stale in-memory copy."""
+    index = load_index(index_path)
+    batch = todo(manifest, index)[:args.batch_size]
+    index = render_batch(manifest, index, args, polite)
+    save_index(index_path, {u: index[u] for u in batch})
+    return load_index(index_path)
+
+
 def english(x):
     return x["lang"] in ("en", "und")
 
@@ -643,8 +653,7 @@ def main(argv=None):
     n = 0
     while (args.batches == 0 or n < args.batches) and todo(manifest, index):
         n += 1
-        index = render_batch(manifest, index, args, polite)
-        save_index(index_path, index)
+        index = render_step(manifest, index_path, args, polite)
         counts = Counter(x["status"].split(":")[0] for x in index.values())
         print(dict(counts), flush=True)
         commit(f"Render Arvind Gupta sources: {counts['rendered']} rendered, {counts['stored']} stored, "
