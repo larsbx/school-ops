@@ -79,6 +79,12 @@ class TessLangs(unittest.TestCase):
         self.assertEqual(r.tess_langs("en"), "eng+hin")  # bilingual Hindi-English books
         self.assertEqual(r.tess_langs("und"), "eng+hin")
 
+    def test_bilingual_books_read_with_both_models(self):
+        self.assertEqual(r.tess_langs(["en", "pa"]), "eng+pan")
+        self.assertEqual(r.tess_langs(["te", "en"]), "tel+eng")
+        self.assertEqual(r.tess_langs(["en"]), "eng+hin")
+        self.assertEqual(r.tess_langs(["mr"]), "mar+eng")
+
 
 class ModelTrial(unittest.TestCase):
     HEAD = "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext\n"
@@ -94,14 +100,22 @@ class ModelTrial(unittest.TestCase):
         self.assertEqual(r.best_lang({"eng": 880, "hin": 600}), "en")
         self.assertEqual(r.best_lang({}), "und")
 
+    def test_strong_runner_up_joins_for_bilingual_books(self):
+        """Little Science in English and Punjabi: English reads most, Punjabi a large share."""
+        self.assertEqual(r.best_langs({"eng": 6305, "pan": 3549, "hin": 1158}), ["en", "pa"])
+        self.assertEqual(r.best_langs({"eng": 6000, "hin": 1200}), ["en"])
+        self.assertEqual(r.best_langs({"eng": 150, "pan": 90}), ["en"])  # runner-up below TRIAL_MIN
+        self.assertEqual(r.best_langs({"eng": 13}), ["und"])
+
     def test_too_little_text_is_undetermined(self):
         """Picture books: a few stray letters on the sample pages decide nothing."""
         self.assertEqual(r.best_lang({"eng": 13, "guj": 12, "hin": 2}), "und")
         self.assertEqual(r.best_lang({"hin": r.TRIAL_MIN, "eng": 0}), "hi")
 
-    def test_sample_spreads_over_the_book(self):
-        self.assertEqual(r.sample_pages(list(range(1, 98)), 5), [17, 33, 49, 65, 81])
-        self.assertEqual(r.sample_pages([2, 3], 5), [2, 3])
+    def test_trial_pages_come_in_adjacent_pairs(self):
+        """Books alternating text and picture pages: evenly spaced odd pages would all be pictures."""
+        self.assertEqual(r.trial_pages(list(range(1, 73))), [15, 16, 29, 30, 44, 45, 58, 59])
+        self.assertEqual(r.trial_pages([3, 9, 10]), [3, 9, 10])
 
 
 class OcrLang(unittest.TestCase):
@@ -112,24 +126,24 @@ class OcrLang(unittest.TestCase):
 
     def test_url_hint_wins_without_a_trial(self):
         calls, trial = self.trial("pa")
-        self.assertEqual(r.ocr_lang("te", "Paper folding", [3, 4], trial), "te")
+        self.assertEqual(r.ocr_lang("te", "Paper folding", [3, 4], trial), ["te"])
         self.assertEqual(calls, [])
 
     def test_scanned_pages_are_tried_even_beside_an_english_text_layer(self):
         """A Punjabi book with an English foreword in its text layer: OCR its scans as Punjabi."""
-        calls, trial = self.trial("pa")
-        self.assertEqual(r.ocr_lang(None, "Geometry by paper folding was written by", [3, 4], trial), "pa")
+        calls, trial = self.trial(["pa"])
+        self.assertEqual(r.ocr_lang(None, "Geometry by paper folding was written by", [3, 4], trial), ["pa"])
         self.assertEqual(calls, [1])
 
     def test_undetermined_trial_falls_back_to_the_text_layer(self):
         """Picture pages decide nothing: keep the language the text layer shows."""
-        self.assertEqual(r.ocr_lang(None, "the boy and the kite", [5], self.trial("und")[1]), "en")
-        self.assertEqual(r.ocr_lang(None, "", [5], self.trial("und")[1]), "und")
+        self.assertEqual(r.ocr_lang(None, "the boy and the kite", [5], self.trial(["und"])[1]), ["en"])
+        self.assertEqual(r.ocr_lang(None, "", [5], self.trial(["und"])[1]), ["und"])
 
     def test_no_scanned_pages_uses_the_text_layer(self):
         calls, trial = self.trial("pa")
-        self.assertEqual(r.ocr_lang(None, "the boy and the kite", [], trial), "en")
-        self.assertEqual(r.ocr_lang(None, "", [], trial), "und")
+        self.assertEqual(r.ocr_lang(None, "the boy and the kite", [], trial), ["en"])
+        self.assertEqual(r.ocr_lang(None, "", [], trial), ["und"])
         self.assertEqual(calls, [])
 
 

@@ -335,43 +335,60 @@ TRIAL_MODELS = ("eng", "hin", "guj", "ben", "pan", "ori", "tam", "tel", "kan", "
 TRIAL_MIN = 100  # confident letters below which the sample pages are too bare to tell
 
 
+SECOND_SHARE = 0.4  # a runner-up model reading this share of the best one marks a bilingual book
+
+
+def best_langs(scores):
+    """{model: confident letters} -> [language of the model that reads most, if it reads enough], plus the
+    runner-up's language when it reads a large share too (bilingual books, e.g. English and Punjabi)."""
+    lang = lambda model: next(code for code, m in TESS.items() if m == model)
+    ranked = sorted((m for m in scores if scores[m] >= TRIAL_MIN), key=scores.get, reverse=True)
+    if not ranked:
+        return ["und"]
+    second = ranked[1:2] if len(ranked) > 1 and scores[ranked[1]] >= SECOND_SHARE * scores[ranked[0]] else []
+    return [lang(m) for m in ranked[:1] + second]
+
+
 def best_lang(scores):
-    """{model: confident letters} -> language of the model that reads most, if it reads enough."""
-    model = max(scores, key=scores.get, default=None)
-    if model is None or scores[model] < TRIAL_MIN:
-        return "und"
-    return next(lang for lang, m in TESS.items() if m == model)
+    return best_langs(scores)[0]
 
 
-def sample_pages(pages, k):
-    """Up to k pages spread evenly through the body (covers and end matter carry little text)."""
-    return pages if len(pages) <= k else [pages[len(pages) * (i + 1) // (k + 1)] for i in range(k)]
+def trial_pages(pages, pairs=4):
+    """Pairs of adjacent pages spread through the body, so books that alternate text and picture pages
+    cannot be sampled on pictures alone."""
+    if len(pages) <= 2 * pairs:
+        return pages
+    at = [len(pages) * (i + 1) // (pairs + 1) for i in range(pairs)]
+    return list(dict.fromkeys(pages[j] for i in at for j in (i, i + 1) if j < len(pages)))
 
 
 def trial_lang(pdf, pages, tmp):
-    """Script of the model that reads six sample pages best. Script detection (OSD) confuses Gujarati
+    """Scripts of the models that read the sample pages best. Script detection (OSD) confuses Gujarati
     with Devanagari on these scans; trying each model does not. Hindi vs Marathi is left to the text."""
-    pngs = [page_png(pdf, n, tmp) for n in sample_pages(pages, 6)]
+    pngs = [page_png(pdf, n, tmp) for n in trial_pages(pages)]
     score = lambda m: sum(tsv_letters(tess_tsv(p, m)) for p in pngs)
     with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
         scores = dict(zip(TRIAL_MODELS, pool.map(score, TRIAL_MODELS)))
     for p in pngs:
         p.unlink(missing_ok=True)
-    return best_lang(scores)
+    return best_langs(scores)
 
 
 def ocr_lang(hint, good, ocr, trial):
-    """Language whose models read the scanned pages: the URL hint, else the model trial on those pages
+    """Languages whose models read the scanned pages: the URL hint, else the model trial on those pages
     (a text layer in another language, such as an English foreword, says nothing about the scans),
     else the text layer's language."""
-    tried = trial() if ocr and not hint else "und"
-    return hint or (tried if tried != "und" else detect_lang(good) if good.strip() else "und")
+    tried = trial() if ocr and not hint else ["und"]
+    return [hint] if hint else tried if tried != ["und"] else [detect_lang(good) if good.strip() else "und"]
 
 
-def tess_langs(lang):
-    """Tesseract models for a page: the language's own plus English; English or unknown scans add Hindi,
+def tess_langs(langs):
+    """Tesseract models for a page: each language's own plus English; English or unknown scans add Hindi,
     since many books in the archive are bilingual Hindi-English."""
-    return "eng+hin" if lang in ("en", "und") else "+".join(dict.fromkeys([TESS.get(lang, "eng"), "eng"]))
+    langs = [langs] if isinstance(langs, str) else langs
+    if set(langs) <= {"en", "und"}:
+        return "eng+hin"
+    return "+".join(dict.fromkeys([TESS.get(code, "eng") for code in langs if code != "und"] + ["eng"]))
 
 
 def extract_pdf(pdf, hint):
@@ -383,8 +400,7 @@ def extract_pdf(pdf, hint):
     ocr = [n for n, t in enumerate(texts, 1) if needs_ocr(t, hint)]
     good = "\n".join(t for n, t in enumerate(texts, 1) if n not in set(ocr))
     with tempfile.TemporaryDirectory() as tmp:
-        lang = ocr_lang(hint, good, ocr, lambda: trial_lang(pdf, ocr, tmp))
-        tess = tess_langs(lang)
+        tess = tess_langs(ocr_lang(hint, good, ocr, lambda: trial_lang(pdf, ocr, tmp)))
         with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
             for n, t in zip(ocr, pool.map(lambda n: ocr_page(pdf, n, tess, tmp), ocr)):
                 texts[n - 1] = t
