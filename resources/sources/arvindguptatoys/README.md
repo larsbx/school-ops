@@ -122,6 +122,7 @@ for summary-scope rows, Claude summaries, and say which. Check them against the 
 
 ```sh
 python3 -I tools/render_source.py --archive A --out OUT --batches 0 --git push   # render
+python3 -I tools/render_source.py --archive A --out OUT --retry-failed --batches 1  # failed rows again (skipped by default)
 python3 -I tools/render_source.py --archive A --out OUT --triage-jobs OUT/triage.jsonl  # samples to triage
 python3 -I tools/render_source.py --archive A --out OUT --triage RESULTS          # scopes, titles, summaries
 python3 -I tools/render_source.py --archive A --out OUT --tx-jobs OUT/jobs.jsonl  # full-scope chunks

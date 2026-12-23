@@ -236,6 +236,13 @@ class Plan(unittest.TestCase):
         index = {"a.pdf": {"url": "a.pdf", "status": "stored"}}
         self.assertEqual(r.todo(manifest, index), ["c.pdf"])
 
+    def test_todo_skips_failed_unless_retrying(self):
+        manifest = {u: {"url": u, "status": "stored", "content_type": "application/pdf", "sha256": "s"}
+                    for u in ("a.pdf", "b.pdf")}
+        index = {"a.pdf": {"url": "a.pdf", "status": "failed:pdfinfo"}}
+        self.assertEqual(r.todo(manifest, index), ["b.pdf"])
+        self.assertEqual(r.todo(manifest, index, retry_failed=True), ["a.pdf", "b.pdf"])
+
     def test_upload_waits_for_triage_and_translation(self):
         row = lambda u, lang, st, scope="": {**dict.fromkeys(r.FIELDS, ""), "url": u, "lang": lang, "status": st,
                                              "scope": scope}
@@ -347,7 +354,7 @@ class RenderStep(unittest.TestCase):
                 r.save_index(p, {other: {**disk[other], "en_html": "gdrive:new"}})
                 return {"status": "rendered", "lang": "en"}
             manifest = {new: {"url": new, "status": "stored", "content_type": "application/pdf"}}
-            args = type("A", (), {"batch_size": 5, "archive": Path(d), "out": Path(d)})
+            args = type("A", (), {"batch_size": 5, "retry_failed": False, "archive": Path(d), "out": Path(d)})
             with mock.patch.object(r, "render_one", fake_render):
                 index = r.render_step(manifest, p, args, None)
             self.assertEqual(r.load_index(p)[other]["en_html"], "gdrive:new")

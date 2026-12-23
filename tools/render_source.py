@@ -248,8 +248,9 @@ def kind(ctype, url):
     return "html" if ctype == "text/html" else None
 
 
-def todo(manifest, index):
-    done = {u for u, x in index.items() if x["status"] and not x["status"].startswith("failed")}
+def todo(manifest, index, retry_failed=False):
+    """Renderable stored sources without a render; failed rows only when retrying them."""
+    done = {u for u, x in index.items() if x["status"] and not (retry_failed and x["status"].startswith("failed"))}
     return sorted(u for u, m in manifest.items()
                   if m["status"] in ("stored", "fetched") and kind(m["content_type"], u) and u not in done)
 
@@ -442,7 +443,7 @@ def render_one(m, root, out, polite):
 
 
 def render_batch(manifest, index, args, polite):
-    for url in todo(manifest, index)[:args.batch_size]:
+    for url in todo(manifest, index, args.retry_failed)[:args.batch_size]:
         base = {**dict.fromkeys(FIELDS, ""), **index.get(url, {}), "url": url, "rendered_at": a.now()}
         try:
             index[url] = {**base, **render_one(manifest[url], args.archive, args.out, polite)}
@@ -457,7 +458,7 @@ def render_step(manifest, index_path, args, polite):
     """Render one batch against a fresh index and save only that batch's rows, so edits made on disk
     meanwhile (triage, stored ids, replaced files) are never overwritten by a stale in-memory copy."""
     index = load_index(index_path)
-    batch = todo(manifest, index)[:args.batch_size]
+    batch = todo(manifest, index, args.retry_failed)[:args.batch_size]
     index = render_batch(manifest, index, args, polite)
     save_index(index_path, {u: index[u] for u in batch})
     return load_index(index_path)
@@ -617,6 +618,7 @@ def main(argv=None):
     ap.add_argument("--batches", type=int, default=1, help="render batches to run; 0 = until done")
     ap.add_argument("--delay", type=float, default=10.0)
     ap.add_argument("--ia-delay", type=float, default=2.0)
+    ap.add_argument("--retry-failed", action="store_true", help="render failed rows again")
     ap.add_argument("--only", type=Path, metavar="FILE", help="render only the URLs listed in FILE")
     ap.add_argument("--triage-jobs", type=Path, metavar="JSONL", help="write triage jobs for non-English rows")
     ap.add_argument("--triage", type=Path, nargs="+", metavar="RESULTS",
@@ -675,7 +677,7 @@ def main(argv=None):
 
     polite = a.Polite({a.HOST: args.delay, a.IA: args.ia_delay})
     n = 0
-    while (args.batches == 0 or n < args.batches) and todo(manifest, index):
+    while (args.batches == 0 or n < args.batches) and todo(manifest, index, args.retry_failed):
         n += 1
         index = render_step(manifest, index_path, args, polite)
         counts = Counter(x["status"].split(":")[0] for x in index.values())
