@@ -1,3 +1,4 @@
+import json
 import shutil
 import tempfile
 import unittest
@@ -371,6 +372,66 @@ class RenderStep(unittest.TestCase):
             self.assertEqual(r.load_index(p)[other]["en_html"], "gdrive:new")
             self.assertEqual(index[other]["en_html"], "gdrive:new")
             self.assertEqual(index[new]["status"], "rendered")
+
+
+class Resweep(unittest.TestCase):
+    """Re-OCR of stored rows: adopt only a clearly better read, and log the Drive files it replaces."""
+    BASE = "https://www.arvindguptatoys.com/arvindgupta/"
+
+    def run_sweep(self, rows, renders):
+        with tempfile.TemporaryDirectory() as d:
+            p, log = Path(d, "renders.tsv"), Path(d, "sweep.jsonl")
+            r.save_index(p, {u: {**dict.fromkeys(r.FIELDS, ""), "url": u, **x} for u, x in rows.items()})
+
+            def fake_render(m, root, out, polite):
+                did = r.doc_id(m["url"])
+                for sub, name in (("html", did + ".html"), ("text", did + ".json")):
+                    Path(out, sub).mkdir(parents=True, exist_ok=True)
+                    Path(out, sub, name).write_text(json.dumps({"meta": {"url": m["url"], "title": "T", "sha256": "s"}}))
+                return {"status": "rendered", **renders[m["url"]]}
+            manifest = {u: {"url": u, "status": "stored", "content_type": "application/pdf"} for u in rows}
+            args = type("A", (), {"batch_size": 10, "archive": Path(d), "out": Path(d)})
+            with mock.patch.object(r, "render_one", fake_render):
+                r.resweep(manifest, p, sorted(rows), args, None, log)
+                r.resweep(manifest, p, sorted(rows), args, None, log)  # resumable: nothing left to do
+            entries = [json.loads(l) for l in log.read_text().splitlines()]
+            return r.load_index(p), entries, {f.name for f in Path(d, "html").glob("*")}
+
+    def test_worse_or_equal_read_keeps_the_stored_row(self):
+        u = self.BASE + "picture.pdf"
+        index, log, html = self.run_sweep({u: {"lang": "en", "chars": "100", "status": "stored", "html": "gdrive:A"}},
+                                          {u: {"lang": "en", "chars": 110}})
+        self.assertEqual(index[u]["status"], "stored")
+        self.assertEqual(index[u]["html"], "gdrive:A")
+        self.assertEqual([(e["url"], e["adopted"]) for e in log], [(u, False)])
+        self.assertEqual(html, set())  # the discarded render is removed
+
+    def test_language_change_is_adopted_and_needs_triage(self):
+        u = self.BASE + "telugu-tota.pdf"
+        index, log, _ = self.run_sweep({u: {"lang": "en", "chars": "555", "status": "stored", "html": "gdrive:A"}},
+                                       {u: {"lang": "te", "chars": 8769}})
+        self.assertEqual((index[u]["status"], index[u]["lang"], index[u]["html"]), ("rendered", "te", ""))
+        self.assertTrue(r.needs_triage(index[u]))
+        self.assertEqual(log[0]["replaced"], ["A"])
+
+    def test_more_text_keeps_a_summary_and_rewrites_its_page(self):
+        u = self.BASE + "h-book.pdf"
+        index, log, html = self.run_sweep(
+            {u: {"lang": "hi", "chars": "1000", "status": "stored", "scope": "summary", "en_title": "Book",
+                 "summary": "About it.", "html": "gdrive:A", "en_html": "gdrive:B"}},
+            {u: {"lang": "hi", "chars": 5000}})
+        self.assertEqual((index[u]["status"], index[u]["scope"], index[u]["en_html"]), ("translated", "summary", ""))
+        self.assertIn(r.doc_id(u) + ".en.html", html)
+        self.assertEqual(sorted(log[0]["replaced"]), ["A", "B"])
+
+    def test_more_text_in_a_translated_book_is_translated_again(self):
+        u = self.BASE + "h-full.pdf"
+        index, _, _ = self.run_sweep(
+            {u: {"lang": "hi", "chars": "1000", "status": "stored", "scope": "full", "en_title": "Book",
+                 "summary": "S", "html": "gdrive:A", "en_html": "gdrive:B"}},
+            {u: {"lang": "hi", "chars": 2000}})
+        self.assertEqual((index[u]["status"], index[u]["scope"]), ("rendered", "full"))
+        self.assertTrue(r.needs_translation(index[u]))
 
 
 class Merge(unittest.TestCase):

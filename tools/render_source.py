@@ -293,12 +293,14 @@ def merge_index(disk, mem):
     return {**disk, **{u: x if u not in disk else pick(disk[u], x) for u, x in mem.items()}}
 
 
-def save_index(path, rows):
-    """Merge with the file under an exclusive lock, so renderer and stage/mark runs can overlap."""
+def save_index(path, rows, replace=False):
+    """Merge with the file under an exclusive lock, so renderer and stage/mark runs can overlap; `replace`
+    overwrites the given rows instead (a re-render deliberately moves a stored row back)."""
     key = hashlib.sha256(str(Path(path).resolve()).encode()).hexdigest()[:16]
     with open(Path(tempfile.gettempdir(), f"render-index-{key}.lock"), "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        a.save(path, merge_index(load_index(path) if Path(path).is_file() else {}, rows), FIELDS)
+        disk = load_index(path) if Path(path).is_file() else {}
+        a.save(path, {**disk, **rows} if replace else merge_index(disk, rows), FIELDS)
 
 
 def run(cmd, **kw):
@@ -530,6 +532,41 @@ def render_step(manifest, index_path, args, polite):
     return load_index(index_path)
 
 
+SWEEP_GAIN = 1.3  # a re-OCR replaces a stored render when it reads another language or this much more text
+
+
+def resweep(manifest, index_path, urls, args, polite, log):
+    """Re-render stored rows (e.g. after an OCR fix) and adopt only a clearly better read. An adopted row
+    goes back to the step its new text needs: triage for a new language, a fresh summary page or
+    translation for the old one. Each URL is logged once with the Drive ids it replaces, so a run resumes."""
+    seen = {json.loads(l)["url"] for l in log.read_text(encoding="utf-8").splitlines() if l} if log.is_file() else set()
+    for url in [u for u in urls if u not in seen][:args.batch_size]:
+        old, did = load_index(index_path)[url], doc_id(url)
+        try:
+            new = render_one(manifest[url], args.archive, args.out, polite)
+        except (RuntimeError, subprocess.SubprocessError, OSError, ValueError, TypeError) as e:
+            entry = {"url": url, "adopted": False, "error": str(e)[:80]}
+        else:
+            relang = new["lang"] != old["lang"]
+            adopt = relang or int(new["chars"]) >= SWEEP_GAIN * int(old["chars"] or 0)
+            entry = {"url": url, "adopted": adopt, "old": [old["lang"], old["chars"]], "new": [new["lang"], new["chars"]]}
+            if adopt:
+                x = {**old, **new, "status": "rendered", "html": "", "en_html": "", "rendered_at": a.now()}
+                x = ({**x, "scope": "", "en_title": "", "summary": ""} if relang
+                     else summary_page(x, args.out) if old["scope"] == "summary" else x)
+                shutil.rmtree(Path(args.out, "tx", did), ignore_errors=True)
+                entry["replaced"] = [i.removeprefix("gdrive:") for i in (old["html"], old["en_html"]) if i]
+                save_index(index_path, {url: x}, replace=True)
+            else:
+                for p in (Path(args.out, "html", f"{did}.html"), Path(args.out, "text", f"{did}.json")):
+                    p.unlink(missing_ok=True)
+        with log.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        print(f"{'adopted' if entry['adopted'] else 'kept':<8} {entry.get('old')} -> {entry.get('new', entry.get('error'))}"
+              f"  {url}", flush=True)
+    return len(urls) - len(seen) - min(args.batch_size, len(urls) - len(seen))
+
+
 def english(x):
     return x["lang"] in ("en", "und")
 
@@ -568,6 +605,14 @@ def triage_jobs(index, out):
     return jobs
 
 
+def summary_page(x, out):
+    """Write a summary-scope row's English summary page; the row is then ready to upload."""
+    meta = json.loads(Path(out, "text", f"{doc_id(x['url'])}.json").read_text(encoding="utf-8"))["meta"]
+    Path(out, "html", f"{doc_id(x['url'])}.en.html").write_text(
+        render_html(meta, [], "en", summary=(x["en_title"], x["summary"], x["lang"])), encoding="utf-8")
+    return {**x, "status": "translated"}
+
+
 def apply_triage(index, out, results):
     """results: [{url, scope, en_title, summary}]. Full-scope rows wait for translation; summary-scope rows
     get an English summary page and are ready to upload. Invalid or stale results are reported and skipped."""
@@ -581,10 +626,7 @@ def apply_triage(index, out, results):
             continue
         x = {**x, "scope": t["scope"], "en_title": title, "summary": summary}
         if t["scope"] == "summary":
-            meta = json.loads(Path(out, "text", f"{doc_id(x['url'])}.json").read_text(encoding="utf-8"))["meta"]
-            Path(out, "html", f"{doc_id(x['url'])}.en.html").write_text(
-                render_html(meta, [], "en", summary=(title, summary, x["lang"])), encoding="utf-8")
-            x["status"] = "translated"
+            x = summary_page(x, out)
         index[x["url"]] = x
         done.append(x["url"])
     return done
@@ -694,6 +736,8 @@ def main(argv=None):
     ap.add_argument("--stage", type=Path, metavar="JSONL", help="write the Drive upload plan, then exit")
     ap.add_argument("--mark-stored", type=Path, nargs="+", metavar="RESULTS",
                     help='with --stage PLAN: JSONL {"url", "folder" (or "part"), "id"} upload results')
+    ap.add_argument("--resweep", type=Path, metavar="LOG",
+                    help="re-render the stored --only URLs, adopting clearly better reads; JSONL log of results")
     ap.add_argument("--git", choices=("off", "commit", "push"), default="off")
     ap.add_argument("--trailer", default="")
     args = ap.parse_args(argv)
@@ -743,6 +787,17 @@ def main(argv=None):
 
     polite = a.Polite({a.HOST: args.delay, a.IA: args.ia_delay})
     n = 0
+    if args.resweep:
+        if not args.only:
+            ap.error("--resweep needs --only")
+        left = True
+        while left and (args.batches == 0 or n < args.batches):
+            n += 1
+            left = resweep(manifest, index_path, sorted(manifest), args, polite, args.resweep)
+            log = [json.loads(l) for l in args.resweep.read_text(encoding="utf-8").splitlines() if l]
+            print(f"re-rendered {len(log)}, adopted {sum(e['adopted'] for e in log)}, {left} left", flush=True)
+            commit(f"Re-OCR Arvind Gupta sources: {sum(e['adopted'] for e in log)} of {len(log)} re-read better")
+        return
     while (args.batches == 0 or n < args.batches) and todo(manifest, index, args.retry_failed):
         n += 1
         index = render_step(manifest, index_path, args, polite)
