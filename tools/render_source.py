@@ -392,9 +392,29 @@ def tess_langs(langs):
     return "+".join(dict.fromkeys([TESS.get(code, "eng") for code in langs if code != "und"] + ["eng"]))
 
 
+def page_count(pdf):
+    return int(re.search(r"Pages:\s+(\d+)", run(["pdfinfo", str(pdf)], text=True).stdout)[1])
+
+
+def repair_pdf(pdf, tmp):
+    """A rebuilt copy of a PDF poppler cannot open, e.g. one cut off before its trailer."""
+    fixed = Path(tmp, "repaired.pdf")
+    run(["mutool", "clean", str(pdf), str(fixed)])
+    return fixed
+
+
 def extract_pdf(pdf, hint):
-    """[(page, text)], language, OCR'd page count."""
-    count = int(re.search(r"Pages:\s+(\d+)", run(["pdfinfo", str(pdf)], text=True).stdout)[1])
+    """[(page, text)], language, OCR'd page count; an unreadable PDF is read from a repaired copy."""
+    try:
+        count = page_count(pdf)
+    except subprocess.CalledProcessError:
+        with tempfile.TemporaryDirectory() as tmp:
+            fixed = repair_pdf(pdf, tmp)
+            return read_pdf(fixed, page_count(fixed), hint)
+    return read_pdf(pdf, count, hint)
+
+
+def read_pdf(pdf, count, hint):
     layer = subprocess.run(["pdftotext", "-enc", "UTF-8", str(pdf), "-"], capture_output=True)
     texts = split_pages(layer.stdout.decode("utf-8", "replace")) if layer.returncode == 0 else []
     texts = (texts + [""] * count)[:count]

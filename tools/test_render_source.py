@@ -1,3 +1,4 @@
+import shutil
 import tempfile
 import unittest
 from unittest import mock
@@ -374,6 +375,48 @@ class Merge(unittest.TestCase):
         disk = {"a": {"status": "rendered", "lang": "hi", "scope": "full"}}
         mem = {"a": {"status": "rendered", "lang": "hi", "scope": ""}}
         self.assertEqual(r.merge_index(disk, mem)["a"]["scope"], "full")
+
+
+def tiny_pdf(text):
+    """A one-page PDF whose text layer holds `text`, with a correct xref table."""
+    stream = f"BT /F1 24 Tf 72 720 Td ({text}) Tj ET".encode()
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R"
+            b" /Resources << /Font << /F1 5 0 R >> >> >>",
+            b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
+    out, offsets = bytearray(b"%PDF-1.4\n"), []
+    for i, o in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+    out += b"".join(b"%010d 00000 n \n" % n for n in offsets)
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+    return bytes(out)
+
+
+@unittest.skipUnless(all(map(shutil.which, ("pdfinfo", "pdftotext", "mutool"))), "poppler and mupdf needed")
+class DamagedPdf(unittest.TestCase):
+    def test_pdf_cut_off_before_its_trailer_is_repaired_and_read(self):
+        """Some site PDFs end before their xref/trailer; poppler refuses them, mupdf can rebuild them."""
+        with tempfile.TemporaryDirectory() as d:
+            pdf = Path(d, "cut.pdf")
+            whole = tiny_pdf("Hello repaired world")
+            pdf.write_bytes(whole[:whole.index(b"xref")])
+            pages, _, _ = r.extract_pdf(pdf, "en")
+            self.assertEqual(len(pages), 1)
+            self.assertIn("Hello repaired world", pages[0][1])
+            self.assertEqual(pdf.read_bytes(), whole[:whole.index(b"xref")])  # the source is left as it was
+
+    def test_intact_pdf_is_read_directly(self):
+        with tempfile.TemporaryDirectory() as d:
+            pdf = Path(d, "ok.pdf")
+            pdf.write_bytes(tiny_pdf("Plain text page"))
+            with mock.patch.object(r, "repair_pdf", side_effect=AssertionError("no repair needed")):
+                pages, _, _ = r.extract_pdf(pdf, "en")
+            self.assertIn("Plain text page", pages[0][1])
 
 
 if __name__ == "__main__":
