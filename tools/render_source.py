@@ -396,10 +396,42 @@ def page_count(pdf):
     return int(re.search(r"Pages:\s+(\d+)", run(["pdfinfo", str(pdf)], text=True).stdout)[1])
 
 
+OBJ = re.compile(rb"(?<![0-9])(\d+)\s+0\s+obj\b")
+
+
+def salvage_pdf(data):
+    """(bytes, page count) for a PDF cut off before its page tree: complete objects only, every
+    surviving page hung on a new page tree, and a catalog and trailer appended."""
+    ends = [m.end() for m in re.finditer(rb"endobj", data)]
+    data = data[:ends[-1] if ends else 0]
+    objs = [(int(m[1]), m.start()) for m in OBJ.finditer(data)]
+    bodies = (data[s:e] for (_, s), (_, e) in zip(objs, objs[1:] + [(0, len(data))]))
+    pages = [n for (n, _), body in zip(objs, bodies) if re.search(rb"/Type\s*/Page(?![A-Za-z])", body)]
+    tree = max((n for n, _ in objs), default=0) + 1
+    data = re.sub(rb"/Parent\s+\d+\s+0\s+R", b"/Parent %d 0 R" % tree, data)
+    kids = b" ".join(b"%d 0 R" % n for n in pages)
+    data += (b"\n%d 0 obj\n<< /Type /Pages /Kids [%s] /Count %d >>\nendobj\n" % (tree, kids, len(pages))
+             + b"%d 0 obj\n<< /Type /Catalog /Pages %d 0 R >>\nendobj\n" % (tree + 1, tree)
+             + b"trailer\n<< /Size %d /Root %d 0 R >>\n%%%%EOF\n" % (tree + 2, tree + 1))
+    return data, len(pages)
+
+
 def repair_pdf(pdf, tmp):
-    """A rebuilt copy of a PDF poppler cannot open, e.g. one cut off before its trailer."""
+    """A rebuilt copy of a PDF poppler cannot open: mupdf's repair for a lost trailer or xref table;
+    when the cut also took the page tree, a new tree over the surviving pages first."""
     fixed = Path(tmp, "repaired.pdf")
-    run(["mutool", "clean", str(pdf), str(fixed)])
+    try:
+        run(["mutool", "clean", str(pdf), str(fixed)])
+        if page_count(fixed):
+            return fixed
+    except subprocess.CalledProcessError:
+        pass
+    data, pages = salvage_pdf(Path(pdf).read_bytes())
+    if not pages:
+        raise RuntimeError("unrepairable PDF: no complete page objects")
+    salvaged = Path(tmp, "salvaged.pdf")
+    salvaged.write_bytes(data)
+    run(["mutool", "clean", str(salvaged), str(fixed)])
     return fixed
 
 

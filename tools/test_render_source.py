@@ -377,23 +377,29 @@ class Merge(unittest.TestCase):
         self.assertEqual(r.merge_index(disk, mem)["a"]["scope"], "full")
 
 
-def tiny_pdf(text):
-    """A one-page PDF whose text layer holds `text`, with a correct xref table."""
+def tiny_pdf(text, tree_last=False):
+    """A one-page PDF whose text layer holds `text`, with a correct xref table; tree_last writes the
+    page tree and catalog after the page, as many PDF writers do."""
     stream = f"BT /F1 24 Tf 72 720 Td ({text}) Tj ET".encode()
-    objs = [b"<< /Type /Catalog /Pages 2 0 R >>",
-            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R"
-            b" /Resources << /Font << /F1 5 0 R >> >> >>",
-            b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream",
-            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"]
-    out, offsets = bytearray(b"%PDF-1.4\n"), []
-    for i, o in enumerate(objs, 1):
-        offsets.append(len(out))
-        out += b"%d 0 obj\n" % i + o + b"\nendobj\n"
+    page = (b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R"
+            b" /Resources << /Font << /F1 5 0 R >> >> >>")
+    content = b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream"
+    font = b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
+    pages, catalog = b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>", b"<< /Type /Catalog /Pages 2 0 R >>"
+    order = [(3, page), (4, content), (5, font), (2, pages), (1, catalog)] if tree_last else \
+        [(1, catalog), (2, pages), (3, page), (4, content), (5, font)]
+    return pdf_bytes(order)
+
+
+def pdf_bytes(order):
+    out, offsets = bytearray(b"%PDF-1.4\n"), {}
+    for n, o in order:
+        offsets[n] = len(out)
+        out += b"%d 0 obj\n" % n + o + b"\nendobj\n"
     xref = len(out)
-    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
-    out += b"".join(b"%010d 00000 n \n" % n for n in offsets)
-    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(order) + 1)
+    out += b"".join(b"%010d 00000 n \n" % offsets[n] for n in sorted(offsets))
+    out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(order) + 1, xref)
     return bytes(out)
 
 
@@ -409,6 +415,33 @@ class DamagedPdf(unittest.TestCase):
             self.assertEqual(len(pages), 1)
             self.assertIn("Hello repaired world", pages[0][1])
             self.assertEqual(pdf.read_bytes(), whole[:whole.index(b"xref")])  # the source is left as it was
+
+    def test_pdf_cut_off_inside_its_page_tree_gets_a_new_tree(self):
+        """Cut mid-object before the page tree and catalog: mupdf alone finds no pages; rebuilding the
+        tree from the surviving page objects recovers them."""
+        with tempfile.TemporaryDirectory() as d:
+            pdf = Path(d, "cut.pdf")
+            whole = tiny_pdf("Salvaged page text", tree_last=True)
+            pdf.write_bytes(whole[:whole.index(b"2 0 obj") + 20])
+            pages, _, _ = r.extract_pdf(pdf, "en")
+            self.assertEqual(len(pages), 1)
+            self.assertIn("Salvaged page text", pages[0][1])
+
+    def test_page_tree_salvage_keeps_complete_page_objects_only(self):
+        cut = tiny_pdf("x", tree_last=True)
+        cut = cut[:cut.index(b"2 0 obj") + 20]
+        fixed, count = r.salvage_pdf(cut)
+        self.assertEqual(count, 1)
+        self.assertIn(b"/Type /Pages /Kids [3 0 R] /Count 1", fixed)
+        self.assertTrue(fixed.rstrip().endswith(b"%%EOF"))
+
+    def test_pdf_without_any_complete_page_stays_failed(self):
+        with tempfile.TemporaryDirectory() as d:
+            pdf = Path(d, "stub.pdf")
+            whole = tiny_pdf("x", tree_last=True)
+            pdf.write_bytes(whole[:whole.index(b"3 0 obj") + 30])
+            with self.assertRaisesRegex(RuntimeError, "unrepairable"):
+                r.extract_pdf(pdf, "en")
 
     def test_intact_pdf_is_read_directly(self):
         with tempfile.TemporaryDirectory() as d:
