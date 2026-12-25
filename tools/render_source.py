@@ -118,6 +118,19 @@ def settle_lang(hint, detected):
     return hint if hint and LANG_SCRIPT.get(hint) == LANG_SCRIPT.get(detected) else detected
 
 
+BILINGUAL_SHARE = 0.2
+
+
+def text_lang(hint, text):
+    """The text's language, settled against the URL hint; a hinted script holding a fifth or more of
+    the letters marks a bilingual edition, which takes the hinted language."""
+    counts = Counter(s for ch in text if unicodedata.category(ch)[0] in "LM" and (s := _script(ch)))
+    script = LANG_SCRIPT.get(hint)
+    if script and script != "Latin" and counts[script] >= BILINGUAL_SHARE * sum(counts.values()) > 0:
+        return hint
+    return settle_lang(hint, detect_lang(text))
+
+
 NBT_LANG = {"e": "en", "h": "hi", "m": "mr", "g": "gu"}  # National Book Trust file names: nbt[m]-<letter>-
 
 
@@ -313,7 +326,8 @@ def page_png(pdf, n, tmp):
 
 
 def tess_tsv(png, models):
-    out = run(["tesseract", str(png), "-", "-l", models, "tsv"], env={**os.environ, "OMP_THREAD_LIMIT": "1"})
+    out = run(["tesseract", str(png), "-", "-l", models, "--psm", "1", "tsv"],  # mode 1 un-rotates pages
+              env={**os.environ, "OMP_THREAD_LIMIT": "1"})
     return out.stdout.decode("utf-8", "replace")
 
 
@@ -457,7 +471,7 @@ def read_pdf(pdf, count, hint):
         with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
             for n, t in zip(ocr, pool.map(lambda n: ocr_page(pdf, n, tess, tmp), ocr)):
                 texts[n - 1] = t
-    return list(enumerate(texts, 1)), settle_lang(hint, detect_lang("\n".join(texts))), len(ocr)
+    return list(enumerate(texts, 1)), text_lang(hint, "\n".join(texts)), len(ocr)
 
 
 def extract(path, m, hint):
@@ -470,7 +484,7 @@ def extract(path, m, hint):
         shutil.copyfile(path, src)
         if k == "html":
             text = run(["pandoc", "-f", "html", "-t", "plain", "--wrap=none", str(src)], text=True).stdout
-            return [(1, text)], settle_lang(hint, detect_lang(text)), 0
+            return [(1, text)], text_lang(hint, text), 0
         run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", tmp, str(src)], timeout=600)
         return extract_pdf(Path(tmp, "source.pdf"), hint)
 

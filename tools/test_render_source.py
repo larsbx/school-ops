@@ -53,6 +53,16 @@ class Language(unittest.TestCase):
         self.assertEqual(r.settle_lang("te", "und"), "te")
         self.assertTrue(set(r.TESS) <= set(r.LANG_SCRIPT))
 
+    def test_bilingual_text_keeps_the_hinted_language(self):
+        """A Hindi edition printed with its English original (e.g. pinghindi.pdf) is Hindi, though most
+        letters are Latin; an English edition with only a Hindi title stays English."""
+        english = "The story of Ping, a little duck on the wise eyed boat on the Yangtze river. " * 7
+        hindi = "पिंग की कहानी यांग्त्सी नदी पर एक नाव में रहने वाली बत्तख की है। "
+        self.assertEqual(r.text_lang("hi", english + hindi * 4), "hi")
+        self.assertEqual(r.text_lang("hi", english + "पिंग"), "en")
+        self.assertEqual(r.text_lang(None, english + hindi * 4), "en")
+        self.assertEqual(r.text_lang("mr", hindi), "mr")
+
 
 class NeedsOcr(unittest.TestCase):
     def test_empty_or_sparse_page(self):
@@ -442,6 +452,15 @@ class DamagedPdf(unittest.TestCase):
             pdf.write_bytes(whole[:whole.index(b"3 0 obj") + 30])
             with self.assertRaisesRegex(RuntimeError, "unrepairable"):
                 r.extract_pdf(pdf, "en")
+
+    def test_ocr_lets_tesseract_turn_rotated_pages(self):
+        """Some scans are rotated 90 or 180 degrees; page segmentation mode 1 detects and corrects the
+        orientation, mode 3 (the default) reads them as junk."""
+        with mock.patch.object(r, "run") as run:
+            run.return_value.stdout = b""
+            r.tess_tsv(Path("p.png"), "tel+eng")
+        cmd = run.call_args[0][0]
+        self.assertEqual(cmd[cmd.index("--psm") + 1], "1")
 
     def test_intact_pdf_is_read_directly(self):
         with tempfile.TemporaryDirectory() as d:
