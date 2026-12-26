@@ -1,14 +1,26 @@
 """Source contracts for the authored pack; no learner results or provider calls."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import tempfile
 import unittest
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK = ROOT/'curriculum/mathematics/grade-2/units/place-value/teaching-pack'
 LINK = re.compile(r'\[[^\]]*\]\(([^)]+)\)')
+
+
+def repository_markdown(root):
+    """Find authored Markdown without descending into Git or npm dependencies."""
+    for directory, subdirectories, filenames in os.walk(root):
+        subdirectories[:] = sorted(name for name in subdirectories
+                                   if name not in {'.git', 'node_modules'})
+        for name in sorted(filenames):
+            if name.endswith('.md'):
+                yield Path(directory) / name
 
 
 def anchors(path):
@@ -24,8 +36,7 @@ def anchors(path):
 
 class TeachingPackTests(unittest.TestCase):
     def test_all_repository_relative_links_and_anchors(self):
-        for file in ROOT.rglob('*.md'):
-            if '.git' in file.parts: continue
+        for file in repository_markdown(ROOT):
             for target in LINK.findall(file.read_text()):
                 if re.match(r'\w+://|mailto:', target): continue
                 path, _, anchor = unquote(target).partition('#')
@@ -34,6 +45,29 @@ class TeachingPackTests(unittest.TestCase):
                     self.assertTrue(resolved.exists())
                     if anchor and resolved.suffix == '.md':
                         self.assertIn(anchor, anchors(resolved))
+
+    def test_repository_scan_keeps_authored_docs_next_to_dependencies(self):
+        authored = {
+            'README.md',
+            '.github/README.md',
+            'docs/guide.md',
+            'docs/node_modules-guide.md',
+            'tools/acceptance/README.md',
+            'tools/acceptance/node_modules_notes/README.md',
+        }
+        excluded = {
+            '.git/README.md',
+            'node_modules/package/README.md',
+            'tools/acceptance/node_modules/playwright-core/lib/tools/skills/SKILL.md',
+        }
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for relative in authored | excluded:
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('[example](missing-example.yml)\n', encoding='utf-8')
+            self.assertEqual({path.relative_to(root).as_posix()
+                              for path in repository_markdown(root)}, authored)
 
     def test_learner_navigation_cannot_reach_keys(self):
         starts = [PACK/'learner/README.md', *PACK.glob('learner/*.md'),
@@ -110,6 +144,64 @@ class TeachingPackTests(unittest.TestCase):
                     nums=[value(x.strip()) for x in match[0].split('=')]
                     self.assertEqual(len(set(nums)),1,match[0]);checked+=1
         self.assertGreaterEqual(checked,25)
+
+
+    def test_grade_two_sky_record_authoring_contract(self):
+        """Original Unit 5 prompts, separate keys, dated counts and lessons.
+
+        Structural checks do not approve genuine observational provenance.
+        """
+        from datetime import date
+        unit = ROOT / 'curriculum/mathematics/grade-2/units/sky-records'
+        practice = (unit / 'practice-learner.md').read_text()
+        guide = (unit / 'teacher-guide.md').read_text()
+        observation = (unit / 'observation-template.md').read_text()
+        learner = (ROOT / 'assessments/C-MATH-001/sky-records-learner.md').read_text()
+        teacher = (ROOT / 'assessments/C-MATH-001/sky-records-teacher.md').read_text()
+
+        lessons = sorted((unit / 'lessons').glob('*.md'))
+        self.assertEqual(4, len(lessons))
+        for lesson in lessons:
+            with self.subTest(lesson=lesson.name):
+                body = lesson.read_text()
+                self.assertIn('DRAFT', body)
+                for art in ('grammar', 'logic', 'rhetoric'):
+                    self.assertIn(art, body.lower())
+                minutes = [int(n) for n in re.findall(
+                    r'^\| [^|]+ \| (\d+) \|', body, re.M)]
+                self.assertEqual(25, sum(minutes), lesson.name)
+
+        for number in range(1, 10):
+            tag = f'S5-{number:02}'
+            self.assertEqual(1, learner.count(f'**{tag} ('))
+            self.assertEqual(1, len(re.findall(
+                rf'^\| {tag} \|', teacher, re.M)))
+        for prefix, count in (('P', 6), ('X', 4)):
+            for number in range(1, count + 1):
+                tag = f'{prefix}{number}'
+                self.assertEqual(1, len(re.findall(rf'\*\*{tag}(?: \(|\.)', practice)))
+                self.assertEqual(1, len(re.findall(
+                    rf'^\| {tag} \|', guide, re.M)))
+
+        # Learner-only materials must not navigate to key or teacher index.
+        for page in (practice, learner, observation):
+            self.assertNotRegex(page, r'\]\([^)]*(?:teacher|README\.md)')
+            self.assertNotIn('## Fully worked reference answers', page)
+
+        rows = re.findall(r'^\| May (?:5|6|9|13|16) \|[^\n]*', learner, re.M)
+        self.assertEqual(5, len(rows))
+        self.assertEqual(4, sum('clear view' in row for row in rows))
+        self.assertEqual(1, sum('blocked by cloud' in row for row in rows))
+        self.assertEqual(3, sum('yes, seen' in row for row in rows))
+        self.assertEqual(1, sum('no, not seen' in row for row in rows))
+        self.assertEqual(1, sum('not checked' in row for row in rows))
+        self.assertEqual(4, (date(2026, 5, 9) - date(2026, 5, 5)).days)
+        self.assertEqual(7, (date(2026, 5, 13) - date(2026, 5, 6)).days)
+        self.assertEqual(11, (date(2026, 5, 16) - date(2026, 5, 5)).days)
+        self.assertIn('NOT MET', guide)
+        self.assertIn('unassessed', teacher.lower())
+        self.assertIn('FICTIONAL TRAINING DATA', learner)
+        self.assertIn('Never look directly at the Sun', observation)
 
 
 if __name__=='__main__': unittest.main()

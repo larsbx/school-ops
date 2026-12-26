@@ -1,0 +1,19 @@
+{
+  "schema": "schoolops.factorio.ratio-material.v1",
+  "status": "draft",
+  "content_kind": "original_synthetic_fixture",
+  "activity_id": "L-FACTORIO-RATIO-01",
+  "prerequisite_activity_id": "L-FACTORIO-SMELTING-01",
+  "policy": "observed-two-furnace-output-v1",
+  "evidence": "production_handoff_live_balanced_inventory_and_reasoning",
+  "iron_batch": 15,
+  "copper_batch": 15,
+  "reference_iron": 2,
+  "reference_copper": 3,
+  "shipment_total": 15,
+  "raw_iron_ore": 15,
+  "raw_copper_ore": 15,
+  "raw_coal": 6,
+  "raw_furnaces": 1,
+  "raw_burner_inserters": 1
+}

@@ -1,0 +1,5 @@
+# Scientific source and suitability notes — draft
+
+Checked December 16, 2026: NASA Science, [Eclipses and the Moon](https://science.nasa.gov/moon/eclipses/) and [Lunar Eclipses and the Moon's Orbit](https://science.nasa.gov/svs/lunar-eclipses-and-the-moons-orbit-3/). Candidate teacher background only. These corroborate the distinct shadow orders and the inclined lunar orbit (about five degrees relative to Earth's orbital plane), which means new/full phase does not guarantee an eclipse. No copied text, graphics, videos or activities. The paper-counter cards, offsets and threshold in this pilot are original and synthetic, not NASA data. Do not represent the toy threshold as a physical value.
+
+Before admission: qualified scientific/pedagogical review of sphere and illumination approximations, source access/rights and terminology. No direct Sun viewing, no location collection, no music or media playback. Actual eclipse timing, visibility and observational safety are outside this pilot. No source/resource registered.
