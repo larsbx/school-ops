@@ -547,8 +547,9 @@ def resweep(manifest, index_path, urls, args, polite, log):
         except (RuntimeError, subprocess.SubprocessError, OSError, ValueError, TypeError) as e:
             entry = {"url": url, "adopted": False, "error": str(e)[:80]}
         else:
-            relang = new["lang"] != old["lang"]
-            adopt = relang or int(new["chars"]) >= SWEEP_GAIN * int(old["chars"] or 0)
+            relang = new["lang"] not in (old["lang"], "und")
+            chars, before = int(new["chars"]), int(old["chars"] or 0)
+            adopt = chars > 0 and (chars >= before if relang else chars >= SWEEP_GAIN * before)
             entry = {"url": url, "adopted": adopt, "old": [old["lang"], old["chars"]], "new": [new["lang"], new["chars"]]}
             if adopt:
                 x = {**old, **new, "status": "rendered", "html": "", "en_html": "", "rendered_at": a.now()}

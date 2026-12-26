@@ -406,6 +406,14 @@ class Resweep(unittest.TestCase):
         self.assertEqual([(e["url"], e["adopted"]) for e in log], [(u, False)])
         self.assertEqual(html, set())  # the discarded render is removed
 
+    def test_no_text_or_an_undetermined_language_is_never_better(self):
+        a, b = self.BASE + "empty.pdf", self.BASE + "sakal.pdf"
+        index, log, _ = self.run_sweep({a: {"lang": "en", "chars": "0", "status": "stored", "html": "gdrive:A"},
+                                        b: {"lang": "en", "chars": "164", "status": "stored", "html": "gdrive:B"}},
+                                       {a: {"lang": "en", "chars": 0}, b: {"lang": "und", "chars": 0}})
+        self.assertEqual({index[a]["status"], index[b]["status"]}, {"stored"})
+        self.assertEqual([e["adopted"] for e in log], [False, False])
+
     def test_language_change_is_adopted_and_needs_triage(self):
         u = self.BASE + "telugu-tota.pdf"
         index, log, _ = self.run_sweep({u: {"lang": "en", "chars": "555", "status": "stored", "html": "gdrive:A"}},
@@ -413,6 +421,12 @@ class Resweep(unittest.TestCase):
         self.assertEqual((index[u]["status"], index[u]["lang"], index[u]["html"]), ("rendered", "te", ""))
         self.assertTrue(r.needs_triage(index[u]))
         self.assertEqual(log[0]["replaced"], ["A"])
+
+    def test_relabelled_language_with_the_same_text_is_adopted(self):
+        u = self.BASE + "chuskithindi.pdf"
+        index, _, _ = self.run_sweep({u: {"lang": "en", "chars": "17817", "status": "stored", "html": "gdrive:A"}},
+                                     {u: {"lang": "hi", "chars": 17817}})
+        self.assertEqual((index[u]["status"], index[u]["lang"]), ("rendered", "hi"))
 
     def test_more_text_keeps_a_summary_and_rewrites_its_page(self):
         u = self.BASE + "h-book.pdf"
