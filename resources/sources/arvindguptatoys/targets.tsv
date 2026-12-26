@@ -1,0 +1,299 @@
+target_id	kind	grade	subject	title	path
+INV-G01-astronomy-1	investigation	1	astronomy	Track changing shadows	curriculum/scaffolds/grade-1/astronomy.md
+INV-G01-astronomy-2	investigation	1	astronomy	Compare observations across days	curriculum/scaffolds/grade-1/astronomy.md
+INV-G01-astronomy-3	investigation	1	astronomy	Contrast clocks and sky events	curriculum/scaffolds/grade-1/astronomy.md
+INV-G01-geometry-1	investigation	1	geometry	Compare edges and corners	curriculum/scaffolds/grade-1/geometry.md
+INV-G01-geometry-2	investigation	1	geometry	Measure with repeated units	curriculum/scaffolds/grade-1/geometry.md
+INV-G01-geometry-3	investigation	1	geometry	Partition shapes	curriculum/scaffolds/grade-1/geometry.md
+INV-G01-history-geography-1	investigation	1	history-geography	Read map symbols	curriculum/scaffolds/grade-1/history-geography.md
+INV-G01-history-geography-2	investigation	1	history-geography	Compare historical pictures	curriculum/scaffolds/grade-1/history-geography.md
+INV-G01-history-geography-3	investigation	1	history-geography	Identify source versus retelling	curriculum/scaffolds/grade-1/history-geography.md
+INV-G01-language-1	investigation	1	language	Build complete sentences	curriculum/scaffolds/grade-1/language.md
+INV-G01-language-2	investigation	1	language	Use naming and action words	curriculum/scaffolds/grade-1/language.md
+INV-G01-language-3	investigation	1	language	Order a short account	curriculum/scaffolds/grade-1/language.md
+INV-G01-mathematics-1	investigation	1	mathematics	Represent tens and ones	curriculum/scaffolds/grade-1/mathematics.md
+INV-G01-mathematics-2	investigation	1	mathematics	Explain adding and taking away	curriculum/scaffolds/grade-1/mathematics.md
+INV-G01-mathematics-3	investigation	1	mathematics	Order lengths and numbers	curriculum/scaffolds/grade-1/mathematics.md
+INV-G01-natural-science-1	investigation	1	natural-science	Compare plant needs	curriculum/scaffolds/grade-1/natural-science.md
+INV-G01-natural-science-2	investigation	1	natural-science	Measure water and air properties	curriculum/scaffolds/grade-1/natural-science.md
+INV-G01-natural-science-3	investigation	1	natural-science	Investigate pushes and pulls	curriculum/scaffolds/grade-1/natural-science.md
+INV-G01-reasoning-1	investigation	1	reasoning	Compare true and false claims	curriculum/scaffolds/grade-1/reasoning.md
+INV-G01-reasoning-2	investigation	1	reasoning	Ask testable questions	curriculum/scaffolds/grade-1/reasoning.md
+INV-G01-reasoning-3	investigation	1	reasoning	Find counterexamples	curriculum/scaffolds/grade-1/reasoning.md
+INV-G10-astronomy-1	investigation	10	astronomy	Model observed periodic cycles	curriculum/scaffolds/grade-10/astronomy.md
+INV-G10-astronomy-2	investigation	10	astronomy	Investigate spectral evidence	curriculum/scaffolds/grade-10/astronomy.md
+INV-G10-astronomy-3	investigation	10	astronomy	Analyze astronomical inference	curriculum/scaffolds/grade-10/astronomy.md
+INV-G10-geometry-1	investigation	10	geometry	Analyze coordinate transformations	curriculum/scaffolds/grade-10/geometry.md
+INV-G10-geometry-2	investigation	10	geometry	Derive polygon properties	curriculum/scaffolds/grade-10/geometry.md
+INV-G10-geometry-3	investigation	10	geometry	Apply trigonometric ratios	curriculum/scaffolds/grade-10/geometry.md
+INV-G10-history-geography-1	investigation	10	history-geography	Compare constitutional systems	curriculum/scaffolds/grade-10/history-geography.md
+INV-G10-history-geography-2	investigation	10	history-geography	Study economic geography	curriculum/scaffolds/grade-10/history-geography.md
+INV-G10-history-geography-3	investigation	10	history-geography	Audit provenance	curriculum/scaffolds/grade-10/history-geography.md
+INV-G10-language-1	investigation	10	language	Study argument and style	curriculum/scaffolds/grade-10/language.md
+INV-G10-language-2	investigation	10	language	Synthesize source accounts	curriculum/scaffolds/grade-10/language.md
+INV-G10-language-3	investigation	10	language	Write for different audiences	curriculum/scaffolds/grade-10/language.md
+INV-G10-mathematics-1	investigation	10	mathematics	Study quadratic relationships	curriculum/scaffolds/grade-10/mathematics.md
+INV-G10-mathematics-2	investigation	10	mathematics	Relate geometry to algebra	curriculum/scaffolds/grade-10/mathematics.md
+INV-G10-mathematics-3	investigation	10	mathematics	Enumerate probability cases	curriculum/scaffolds/grade-10/mathematics.md
+INV-G10-natural-science-1	investigation	10	natural-science	Study genetic variation	curriculum/scaffolds/grade-10/natural-science.md
+INV-G10-natural-science-2	investigation	10	natural-science	Investigate electricity	curriculum/scaffolds/grade-10/natural-science.md
+INV-G10-natural-science-3	investigation	10	natural-science	Critique experimental controls	curriculum/scaffolds/grade-10/natural-science.md
+INV-G10-reasoning-1	investigation	10	reasoning	Investigate invariants	curriculum/scaffolds/grade-10/reasoning.md
+INV-G10-reasoning-2	investigation	10	reasoning	Use induction	curriculum/scaffolds/grade-10/reasoning.md
+INV-G10-reasoning-3	investigation	10	reasoning	Analyze probability claims	curriculum/scaffolds/grade-10/reasoning.md
+INV-G11-astronomy-1	investigation	11	astronomy	Use sky geometry for navigation	curriculum/scaffolds/grade-11/astronomy.md
+INV-G11-astronomy-2	investigation	11	astronomy	Explore parallax inference	curriculum/scaffolds/grade-11/astronomy.md
+INV-G11-astronomy-3	investigation	11	astronomy	Estimate uncertainty	curriculum/scaffolds/grade-11/astronomy.md
+INV-G11-geometry-1	investigation	11	geometry	Explore vectors	curriculum/scaffolds/grade-11/geometry.md
+INV-G11-geometry-2	investigation	11	geometry	Study conic constructions	curriculum/scaffolds/grade-11/geometry.md
+INV-G11-geometry-3	investigation	11	geometry	Compare proof methods	curriculum/scaffolds/grade-11/geometry.md
+INV-G11-history-geography-1	investigation	11	history-geography	Investigate global interaction	curriculum/scaffolds/grade-11/history-geography.md
+INV-G11-history-geography-2	investigation	11	history-geography	Analyze geographic statistics	curriculum/scaffolds/grade-11/history-geography.md
+INV-G11-history-geography-3	investigation	11	history-geography	Compare interpretations	curriculum/scaffolds/grade-11/history-geography.md
+INV-G11-language-1	investigation	11	language	Critique interpretation	curriculum/scaffolds/grade-11/language.md
+INV-G11-language-2	investigation	11	language	Research a narrow question	curriculum/scaffolds/grade-11/language.md
+INV-G11-language-3	investigation	11	language	Write an extended analysis	curriculum/scaffolds/grade-11/language.md
+INV-G11-mathematics-1	investigation	11	mathematics	Analyze polynomial and rational rules	curriculum/scaffolds/grade-11/mathematics.md
+INV-G11-mathematics-2	investigation	11	mathematics	Investigate sequences	curriculum/scaffolds/grade-11/mathematics.md
+INV-G11-mathematics-3	investigation	11	mathematics	Explore modular arithmetic	curriculum/scaffolds/grade-11/mathematics.md
+INV-G11-natural-science-1	investigation	11	natural-science	Investigate system feedback	curriculum/scaffolds/grade-11/natural-science.md
+INV-G11-natural-science-2	investigation	11	natural-science	Study waves	curriculum/scaffolds/grade-11/natural-science.md
+INV-G11-natural-science-3	investigation	11	natural-science	Compare scientific explanations	curriculum/scaffolds/grade-11/natural-science.md
+INV-G11-reasoning-1	investigation	11	reasoning	Compare formal systems	curriculum/scaffolds/grade-11/reasoning.md
+INV-G11-reasoning-2	investigation	11	reasoning	Map reductions and equivalences	curriculum/scaffolds/grade-11/reasoning.md
+INV-G11-reasoning-3	investigation	11	reasoning	Audit inference validity	curriculum/scaffolds/grade-11/reasoning.md
+INV-G12-astronomy-1	investigation	12	astronomy	Plan reproducible observations	curriculum/scaffolds/grade-12/astronomy.md
+INV-G12-astronomy-2	investigation	12	astronomy	Test motion models	curriculum/scaffolds/grade-12/astronomy.md
+INV-G12-astronomy-3	investigation	12	astronomy	Audit evidence for sky claims	curriculum/scaffolds/grade-12/astronomy.md
+INV-G12-geometry-1	investigation	12	geometry	Compare affine and projective properties	curriculum/scaffolds/grade-12/geometry.md
+INV-G12-geometry-2	investigation	12	geometry	Construct finite incidence models	curriculum/scaffolds/grade-12/geometry.md
+INV-G12-geometry-3	investigation	12	geometry	Test geometric invariants	curriculum/scaffolds/grade-12/geometry.md
+INV-G12-history-geography-1	investigation	12	history-geography	Research a historical claim	curriculum/scaffolds/grade-12/history-geography.md
+INV-G12-history-geography-2	investigation	12	history-geography	Audit archive evidence	curriculum/scaffolds/grade-12/history-geography.md
+INV-G12-history-geography-3	investigation	12	history-geography	Create an atlas or synthesis	curriculum/scaffolds/grade-12/history-geography.md
+INV-G12-language-1	investigation	12	language	Investigate meaning and form	curriculum/scaffolds/grade-12/language.md
+INV-G12-language-2	investigation	12	language	Conduct sustained original inquiry	curriculum/scaffolds/grade-12/language.md
+INV-G12-language-3	investigation	12	language	Present an audited capstone	curriculum/scaffolds/grade-12/language.md
+INV-G12-mathematics-1	investigation	12	mathematics	Study finite algebraic structures	curriculum/scaffolds/grade-12/mathematics.md
+INV-G12-mathematics-2	investigation	12	mathematics	Model networks and graphs	curriculum/scaffolds/grade-12/mathematics.md
+INV-G12-mathematics-3	investigation	12	mathematics	Design a proof-driven application	curriculum/scaffolds/grade-12/mathematics.md
+INV-G12-natural-science-1	investigation	12	natural-science	Design independent investigations	curriculum/scaffolds/grade-12/natural-science.md
+INV-G12-natural-science-2	investigation	12	natural-science	Use quantitative models	curriculum/scaffolds/grade-12/natural-science.md
+INV-G12-natural-science-3	investigation	12	natural-science	Audit scientific uncertainty	curriculum/scaffolds/grade-12/natural-science.md
+INV-G12-reasoning-1	investigation	12	reasoning	Specify verifiable claims	curriculum/scaffolds/grade-12/reasoning.md
+INV-G12-reasoning-2	investigation	12	reasoning	Write rigorous proofs	curriculum/scaffolds/grade-12/reasoning.md
+INV-G12-reasoning-3	investigation	12	reasoning	Decide under uncertainty	curriculum/scaffolds/grade-12/reasoning.md
+INV-G02-astronomy-1	investigation	2	astronomy	Describe moon appearances	curriculum/scaffolds/grade-2/astronomy.md
+INV-G02-astronomy-2	investigation	2	astronomy	Compare elapsed observation dates	curriculum/scaffolds/grade-2/astronomy.md
+INV-G02-astronomy-3	investigation	2	astronomy	Identify repeating patterns	curriculum/scaffolds/grade-2/astronomy.md
+INV-G02-geometry-1	investigation	2	geometry	Classify planar and solid forms	curriculum/scaffolds/grade-2/geometry.md
+INV-G02-geometry-2	investigation	2	geometry	Compare equal-square areas	curriculum/scaffolds/grade-2/geometry.md
+INV-G02-geometry-3	investigation	2	geometry	Explain equal shares	curriculum/scaffolds/grade-2/geometry.md
+INV-G02-history-geography-1	investigation	2	history-geography	Build sourced timelines	curriculum/scaffolds/grade-2/history-geography.md
+INV-G02-history-geography-2	investigation	2	history-geography	Use direction and scale	curriculum/scaffolds/grade-2/history-geography.md
+INV-G02-history-geography-3	investigation	2	history-geography	Compare accounts of an event	curriculum/scaffolds/grade-2/history-geography.md
+INV-G02-language-1	investigation	2	language	Expand precise vocabulary	curriculum/scaffolds/grade-2/language.md
+INV-G02-language-2	investigation	2	language	Compare questions and claims	curriculum/scaffolds/grade-2/language.md
+INV-G02-language-3	investigation	2	language	Describe an observation in a paragraph	curriculum/scaffolds/grade-2/language.md
+INV-G02-mathematics-1	investigation	2	mathematics	Group hundreds and tens	curriculum/scaffolds/grade-2/mathematics.md
+INV-G02-mathematics-2	investigation	2	mathematics	Link numerals and quantities	curriculum/scaffolds/grade-2/mathematics.md
+INV-G02-mathematics-3	investigation	2	mathematics	Explain equal groups and sharing	curriculum/scaffolds/grade-2/mathematics.md
+INV-G02-natural-science-1	investigation	2	natural-science	Describe life cycles	curriculum/scaffolds/grade-2/natural-science.md
+INV-G02-natural-science-2	investigation	2	natural-science	Investigate matter changes	curriculum/scaffolds/grade-2/natural-science.md
+INV-G02-natural-science-3	investigation	2	natural-science	Compare forces	curriculum/scaffolds/grade-2/natural-science.md
+INV-G02-reasoning-1	investigation	2	reasoning	Separate reasons from guesses	curriculum/scaffolds/grade-2/reasoning.md
+INV-G02-reasoning-2	investigation	2	reasoning	Compare explanations	curriculum/scaffolds/grade-2/reasoning.md
+INV-G02-reasoning-3	investigation	2	reasoning	Check claims against examples	curriculum/scaffolds/grade-2/reasoning.md
+INV-G03-astronomy-1	investigation	3	astronomy	Compare sunrise directions	curriculum/scaffolds/grade-3/astronomy.md
+INV-G03-astronomy-2	investigation	3	astronomy	Measure shadow lengths	curriculum/scaffolds/grade-3/astronomy.md
+INV-G03-astronomy-3	investigation	3	astronomy	Graph observations over weeks	curriculum/scaffolds/grade-3/astronomy.md
+INV-G03-geometry-1	investigation	3	geometry	Measure perimeter	curriculum/scaffolds/grade-3/geometry.md
+INV-G03-geometry-2	investigation	3	geometry	Construct and compare angles	curriculum/scaffolds/grade-3/geometry.md
+INV-G03-geometry-3	investigation	3	geometry	Explain area by tiling	curriculum/scaffolds/grade-3/geometry.md
+INV-G03-history-geography-1	investigation	3	history-geography	Investigate adaptation to place	curriculum/scaffolds/grade-3/history-geography.md
+INV-G03-history-geography-2	investigation	3	history-geography	Compare different map types	curriculum/scaffolds/grade-3/history-geography.md
+INV-G03-history-geography-3	investigation	3	history-geography	Check historical claims against sources	curriculum/scaffolds/grade-3/history-geography.md
+INV-G03-language-1	investigation	3	language	Study word parts and meaning	curriculum/scaffolds/grade-3/language.md
+INV-G03-language-2	investigation	3	language	Organize explanations	curriculum/scaffolds/grade-3/language.md
+INV-G03-language-3	investigation	3	language	Support a claim with textual detail	curriculum/scaffolds/grade-3/language.md
+INV-G03-language-4	investigation	3	language	Revise for an audience	curriculum/scaffolds/grade-3/language.md
+INV-G03-mathematics-1	investigation	3	mathematics	Extend place value to thousands	curriculum/scaffolds/grade-3/mathematics.md
+INV-G03-mathematics-2	investigation	3	mathematics	Model multiplication with arrays	curriculum/scaffolds/grade-3/mathematics.md
+INV-G03-mathematics-3	investigation	3	mathematics	Partition a whole equally	curriculum/scaffolds/grade-3/mathematics.md
+INV-G03-natural-science-1	investigation	3	natural-science	Model habitats and food webs	curriculum/scaffolds/grade-3/natural-science.md
+INV-G03-natural-science-2	investigation	3	natural-science	Compare heat transfer	curriculum/scaffolds/grade-3/natural-science.md
+INV-G03-natural-science-3	investigation	3	natural-science	Observe erosion	curriculum/scaffolds/grade-3/natural-science.md
+INV-G03-reasoning-1	investigation	3	reasoning	Trace if-then relationships	curriculum/scaffolds/grade-3/reasoning.md
+INV-G03-reasoning-2	investigation	3	reasoning	Explain chained decisions	curriculum/scaffolds/grade-3/reasoning.md
+INV-G03-reasoning-3	investigation	3	reasoning	Separate necessary facts	curriculum/scaffolds/grade-3/reasoning.md
+INV-G04-astronomy-1	investigation	4	astronomy	Compare seasonal daylight	curriculum/scaffolds/grade-4/astronomy.md
+INV-G04-astronomy-2	investigation	4	astronomy	Draw sky directions to scale	curriculum/scaffolds/grade-4/astronomy.md
+INV-G04-astronomy-3	investigation	4	astronomy	Investigate apparent sky motion	curriculum/scaffolds/grade-4/astronomy.md
+INV-G04-geometry-1	investigation	4	geometry	Compare symmetry and rotations	curriculum/scaffolds/grade-4/geometry.md
+INV-G04-geometry-2	investigation	4	geometry	Count cubes for volume	curriculum/scaffolds/grade-4/geometry.md
+INV-G04-geometry-3	investigation	4	geometry	Relate fractions to shapes	curriculum/scaffolds/grade-4/geometry.md
+INV-G04-history-geography-1	investigation	4	history-geography	Analyze trade routes	curriculum/scaffolds/grade-4/history-geography.md
+INV-G04-history-geography-2	investigation	4	history-geography	Compare source types	curriculum/scaffolds/grade-4/history-geography.md
+INV-G04-history-geography-3	investigation	4	history-geography	Study local government records	curriculum/scaffolds/grade-4/history-geography.md
+INV-G04-language-1	investigation	4	language	Compare literal and figurative meaning	curriculum/scaffolds/grade-4/language.md
+INV-G04-language-2	investigation	4	language	Revise paragraph coherence	curriculum/scaffolds/grade-4/language.md
+INV-G04-language-3	investigation	4	language	Compare perspectives	curriculum/scaffolds/grade-4/language.md
+INV-G04-mathematics-1	investigation	4	mathematics	Compare multi-digit operations	curriculum/scaffolds/grade-4/mathematics.md
+INV-G04-mathematics-2	investigation	4	mathematics	Model fraction sums	curriculum/scaffolds/grade-4/mathematics.md
+INV-G04-mathematics-3	investigation	4	mathematics	Justify area and perimeter	curriculum/scaffolds/grade-4/mathematics.md
+INV-G04-natural-science-1	investigation	4	natural-science	Use particle models	curriculum/scaffolds/grade-4/natural-science.md
+INV-G04-natural-science-2	investigation	4	natural-science	Investigate energy transfer	curriculum/scaffolds/grade-4/natural-science.md
+INV-G04-natural-science-3	investigation	4	natural-science	Study water pathways	curriculum/scaffolds/grade-4/natural-science.md
+INV-G04-reasoning-1	investigation	4	reasoning	Distinguish rules and exceptions	curriculum/scaffolds/grade-4/reasoning.md
+INV-G04-reasoning-2	investigation	4	reasoning	Identify assumptions	curriculum/scaffolds/grade-4/reasoning.md
+INV-G04-reasoning-3	investigation	4	reasoning	Test with counterexamples	curriculum/scaffolds/grade-4/reasoning.md
+INV-G05-astronomy-1	investigation	5	astronomy	Use angles to record sky position	curriculum/scaffolds/grade-5/astronomy.md
+INV-G05-astronomy-2	investigation	5	astronomy	Model day and year	curriculum/scaffolds/grade-5/astronomy.md
+INV-G05-astronomy-3	investigation	5	astronomy	Estimate observation error	curriculum/scaffolds/grade-5/astronomy.md
+INV-G05-geometry-1	investigation	5	geometry	Use coordinate grids	curriculum/scaffolds/grade-5/geometry.md
+INV-G05-geometry-2	investigation	5	geometry	Model area and volume	curriculum/scaffolds/grade-5/geometry.md
+INV-G05-geometry-3	investigation	5	geometry	Build nets and cross-sections	curriculum/scaffolds/grade-5/geometry.md
+INV-G05-history-geography-1	investigation	5	history-geography	Compare settlement patterns	curriculum/scaffolds/grade-5/history-geography.md
+INV-G05-history-geography-2	investigation	5	history-geography	Interpret dated evidence	curriculum/scaffolds/grade-5/history-geography.md
+INV-G05-history-geography-3	investigation	5	history-geography	Compare civic institutions	curriculum/scaffolds/grade-5/history-geography.md
+INV-G05-language-1	investigation	5	language	Analyze sentence structures	curriculum/scaffolds/grade-5/language.md
+INV-G05-language-2	investigation	5	language	Summarize claims	curriculum/scaffolds/grade-5/language.md
+INV-G05-language-3	investigation	5	language	Explain a position to an audience	curriculum/scaffolds/grade-5/language.md
+INV-G05-mathematics-1	investigation	5	mathematics	Represent decimal place value	curriculum/scaffolds/grade-5/mathematics.md
+INV-G05-mathematics-2	investigation	5	mathematics	Compare fractional quantities	curriculum/scaffolds/grade-5/mathematics.md
+INV-G05-mathematics-3	investigation	5	mathematics	Solve multistep measure problems	curriculum/scaffolds/grade-5/mathematics.md
+INV-G05-natural-science-1	investigation	5	natural-science	Plan controlled tests	curriculum/scaffolds/grade-5/natural-science.md
+INV-G05-natural-science-2	investigation	5	natural-science	Classify organisms	curriculum/scaffolds/grade-5/natural-science.md
+INV-G05-natural-science-3	investigation	5	natural-science	Measure motion	curriculum/scaffolds/grade-5/natural-science.md
+INV-G05-reasoning-1	investigation	5	reasoning	Evaluate evidence quality	curriculum/scaffolds/grade-5/reasoning.md
+INV-G05-reasoning-2	investigation	5	reasoning	Build a decision tree	curriculum/scaffolds/grade-5/reasoning.md
+INV-G05-reasoning-3	investigation	5	reasoning	Compare arguments	curriculum/scaffolds/grade-5/reasoning.md
+INV-G06-astronomy-1	investigation	6	astronomy	Model Earth geometry	curriculum/scaffolds/grade-6/astronomy.md
+INV-G06-astronomy-2	investigation	6	astronomy	Distinguish rotation and revolution	curriculum/scaffolds/grade-6/astronomy.md
+INV-G06-astronomy-3	investigation	6	astronomy	Investigate eclipse alignment	curriculum/scaffolds/grade-6/astronomy.md
+INV-G06-geometry-1	investigation	6	geometry	Classify triangles	curriculum/scaffolds/grade-6/geometry.md
+INV-G06-geometry-2	investigation	6	geometry	Investigate similarity	curriculum/scaffolds/grade-6/geometry.md
+INV-G06-geometry-3	investigation	6	geometry	Use coordinates in constructions	curriculum/scaffolds/grade-6/geometry.md
+INV-G06-history-geography-1	investigation	6	history-geography	Trace exchange and migration	curriculum/scaffolds/grade-6/history-geography.md
+INV-G06-history-geography-2	investigation	6	history-geography	Analyze geographic constraints	curriculum/scaffolds/grade-6/history-geography.md
+INV-G06-history-geography-3	investigation	6	history-geography	Assess causal explanations	curriculum/scaffolds/grade-6/history-geography.md
+INV-G06-language-1	investigation	6	language	Compare claims and evidence	curriculum/scaffolds/grade-6/language.md
+INV-G06-language-2	investigation	6	language	Contrast two texts	curriculum/scaffolds/grade-6/language.md
+INV-G06-language-3	investigation	6	language	Write an argumentative paragraph	curriculum/scaffolds/grade-6/language.md
+INV-G06-mathematics-1	investigation	6	mathematics	Represent signed quantities	curriculum/scaffolds/grade-6/mathematics.md
+INV-G06-mathematics-2	investigation	6	mathematics	Compare ratios and rates	curriculum/scaffolds/grade-6/mathematics.md
+INV-G06-mathematics-3	investigation	6	mathematics	Test algebraic expressions	curriculum/scaffolds/grade-6/mathematics.md
+INV-G06-natural-science-1	investigation	6	natural-science	Trace matter in ecosystems	curriculum/scaffolds/grade-6/natural-science.md
+INV-G06-natural-science-2	investigation	6	natural-science	Model forces and energy	curriculum/scaffolds/grade-6/natural-science.md
+INV-G06-natural-science-3	investigation	6	natural-science	Critique data claims	curriculum/scaffolds/grade-6/natural-science.md
+INV-G06-reasoning-1	investigation	6	reasoning	Distinguish observation from inference	curriculum/scaffolds/grade-6/reasoning.md
+INV-G06-reasoning-2	investigation	6	reasoning	Check conditionals	curriculum/scaffolds/grade-6/reasoning.md
+INV-G06-reasoning-3	investigation	6	reasoning	Investigate contradictions	curriculum/scaffolds/grade-6/reasoning.md
+INV-G07-astronomy-1	investigation	7	astronomy	Interpret star charts	curriculum/scaffolds/grade-7/astronomy.md
+INV-G07-astronomy-2	investigation	7	astronomy	Compare annual changes	curriculum/scaffolds/grade-7/astronomy.md
+INV-G07-astronomy-3	investigation	7	astronomy	Contrast historic sky models	curriculum/scaffolds/grade-7/astronomy.md
+INV-G07-geometry-1	investigation	7	geometry	Derive area relationships	curriculum/scaffolds/grade-7/geometry.md
+INV-G07-geometry-2	investigation	7	geometry	Compare angles and circles	curriculum/scaffolds/grade-7/geometry.md
+INV-G07-geometry-3	investigation	7	geometry	Justify constructions	curriculum/scaffolds/grade-7/geometry.md
+INV-G07-history-geography-1	investigation	7	history-geography	Compare regional history	curriculum/scaffolds/grade-7/history-geography.md
+INV-G07-history-geography-2	investigation	7	history-geography	Interpret land use changes	curriculum/scaffolds/grade-7/history-geography.md
+INV-G07-history-geography-3	investigation	7	history-geography	Compare narratives	curriculum/scaffolds/grade-7/history-geography.md
+INV-G07-language-1	investigation	7	language	Analyze clauses and style	curriculum/scaffolds/grade-7/language.md
+INV-G07-language-2	investigation	7	language	Check sources	curriculum/scaffolds/grade-7/language.md
+INV-G07-language-3	investigation	7	language	Write a multi-part argument	curriculum/scaffolds/grade-7/language.md
+INV-G07-mathematics-1	investigation	7	mathematics	Explain proportional reasoning	curriculum/scaffolds/grade-7/mathematics.md
+INV-G07-mathematics-2	investigation	7	mathematics	Solve and check equations	curriculum/scaffolds/grade-7/mathematics.md
+INV-G07-mathematics-3	investigation	7	mathematics	Analyze finite numerical samples	curriculum/scaffolds/grade-7/mathematics.md
+INV-G07-natural-science-1	investigation	7	natural-science	Investigate cells	curriculum/scaffolds/grade-7/natural-science.md
+INV-G07-natural-science-2	investigation	7	natural-science	Compare physical and chemical changes	curriculum/scaffolds/grade-7/natural-science.md
+INV-G07-natural-science-3	investigation	7	natural-science	Study geological evidence	curriculum/scaffolds/grade-7/natural-science.md
+INV-G07-reasoning-1	investigation	7	reasoning	Work with quantifiers	curriculum/scaffolds/grade-7/reasoning.md
+INV-G07-reasoning-2	investigation	7	reasoning	Seek counterexamples	curriculum/scaffolds/grade-7/reasoning.md
+INV-G07-reasoning-3	investigation	7	reasoning	Separate proof from observation	curriculum/scaffolds/grade-7/reasoning.md
+INV-G08-astronomy-1	investigation	8	astronomy	Use celestial coordinates	curriculum/scaffolds/grade-8/astronomy.md
+INV-G08-astronomy-2	investigation	8	astronomy	Compare historical models	curriculum/scaffolds/grade-8/astronomy.md
+INV-G08-astronomy-3	investigation	8	astronomy	Estimate angular displacements	curriculum/scaffolds/grade-8/astronomy.md
+INV-G08-geometry-1	investigation	8	geometry	Analyze congruence maps	curriculum/scaffolds/grade-8/geometry.md
+INV-G08-geometry-2	investigation	8	geometry	Check similarity by coordinates	curriculum/scaffolds/grade-8/geometry.md
+INV-G08-geometry-3	investigation	8	geometry	Model geometric distances	curriculum/scaffolds/grade-8/geometry.md
+INV-G08-history-geography-1	investigation	8	history-geography	Study ancient societies	curriculum/scaffolds/grade-8/history-geography.md
+INV-G08-history-geography-2	investigation	8	history-geography	Critique map projections	curriculum/scaffolds/grade-8/history-geography.md
+INV-G08-history-geography-3	investigation	8	history-geography	Compare period labels	curriculum/scaffolds/grade-8/history-geography.md
+INV-G08-language-1	investigation	8	language	Compare literary genres	curriculum/scaffolds/grade-8/language.md
+INV-G08-language-2	investigation	8	language	Build a thesis	curriculum/scaffolds/grade-8/language.md
+INV-G08-language-3	investigation	8	language	Revise an essay	curriculum/scaffolds/grade-8/language.md
+INV-G08-mathematics-1	investigation	8	mathematics	Model linear functions	curriculum/scaffolds/grade-8/mathematics.md
+INV-G08-mathematics-2	investigation	8	mathematics	Compare simultaneous constraints	curriculum/scaffolds/grade-8/mathematics.md
+INV-G08-mathematics-3	investigation	8	mathematics	Investigate discrete counting	curriculum/scaffolds/grade-8/mathematics.md
+INV-G08-natural-science-1	investigation	8	natural-science	Investigate inheritance	curriculum/scaffolds/grade-8/natural-science.md
+INV-G08-natural-science-2	investigation	8	natural-science	Test matter conservation	curriculum/scaffolds/grade-8/natural-science.md
+INV-G08-natural-science-3	investigation	8	natural-science	Interpret climate records	curriculum/scaffolds/grade-8/natural-science.md
+INV-G08-reasoning-1	investigation	8	reasoning	Model propositions and connectives	curriculum/scaffolds/grade-8/reasoning.md
+INV-G08-reasoning-2	investigation	8	reasoning	Develop direct proofs	curriculum/scaffolds/grade-8/reasoning.md
+INV-G08-reasoning-3	investigation	8	reasoning	Recognize common fallacies	curriculum/scaffolds/grade-8/reasoning.md
+INV-G09-astronomy-1	investigation	9	astronomy	Investigate orbit models	curriculum/scaffolds/grade-9/astronomy.md
+INV-G09-astronomy-2	investigation	9	astronomy	Study distance and scale	curriculum/scaffolds/grade-9/astronomy.md
+INV-G09-astronomy-3	investigation	9	astronomy	Compare instruments	curriculum/scaffolds/grade-9/astronomy.md
+INV-G09-geometry-1	investigation	9	geometry	Use axioms in geometry	curriculum/scaffolds/grade-9/geometry.md
+INV-G09-geometry-2	investigation	9	geometry	Prove parallel-line claims	curriculum/scaffolds/grade-9/geometry.md
+INV-G09-geometry-3	investigation	9	geometry	Investigate loci	curriculum/scaffolds/grade-9/geometry.md
+INV-G09-history-geography-1	investigation	9	history-geography	Analyze political ideas	curriculum/scaffolds/grade-9/history-geography.md
+INV-G09-history-geography-2	investigation	9	history-geography	Interpret population evidence	curriculum/scaffolds/grade-9/history-geography.md
+INV-G09-history-geography-3	investigation	9	history-geography	Separate chronology and causation	curriculum/scaffolds/grade-9/history-geography.md
+INV-G09-language-1	investigation	9	language	Compare rhetoric across contexts	curriculum/scaffolds/grade-9/language.md
+INV-G09-language-2	investigation	9	language	Interpret complex syntax	curriculum/scaffolds/grade-9/language.md
+INV-G09-language-3	investigation	9	language	Discuss texts using evidence	curriculum/scaffolds/grade-9/language.md
+INV-G09-mathematics-1	investigation	9	mathematics	Manipulate polynomials	curriculum/scaffolds/grade-9/mathematics.md
+INV-G09-mathematics-2	investigation	9	mathematics	Use coordinate constraints	curriculum/scaffolds/grade-9/mathematics.md
+INV-G09-mathematics-3	investigation	9	mathematics	Evaluate models on data	curriculum/scaffolds/grade-9/mathematics.md
+INV-G09-natural-science-1	investigation	9	natural-science	Model chemical reactions	curriculum/scaffolds/grade-9/natural-science.md
+INV-G09-natural-science-2	investigation	9	natural-science	Investigate mechanics	curriculum/scaffolds/grade-9/natural-science.md
+INV-G09-natural-science-3	investigation	9	natural-science	Design replicable labs	curriculum/scaffolds/grade-9/natural-science.md
+INV-G09-reasoning-1	investigation	9	reasoning	Use quantified language	curriculum/scaffolds/grade-9/reasoning.md
+INV-G09-reasoning-2	investigation	9	reasoning	Prove in finite cases	curriculum/scaffolds/grade-9/reasoning.md
+INV-G09-reasoning-3	investigation	9	reasoning	Critique causal claims	curriculum/scaffolds/grade-9/reasoning.md
+INV-GK-astronomy-1	investigation	K	astronomy	Observe light and darkness	curriculum/scaffolds/grade-k/astronomy.md
+INV-GK-astronomy-2	investigation	K	astronomy	Draw a dated sky record	curriculum/scaffolds/grade-k/astronomy.md
+INV-GK-astronomy-3	investigation	K	astronomy	Distinguish a sighting from a story	curriculum/scaffolds/grade-k/astronomy.md
+INV-GK-geometry-1	investigation	K	geometry	Classify flat shapes	curriculum/scaffolds/grade-k/geometry.md
+INV-GK-geometry-2	investigation	K	geometry	Compare positions	curriculum/scaffolds/grade-k/geometry.md
+INV-GK-geometry-3	investigation	K	geometry	Compose shapes from parts	curriculum/scaffolds/grade-k/geometry.md
+INV-GK-history-geography-1	investigation	K	history-geography	Sequence local events	curriculum/scaffolds/grade-k/history-geography.md
+INV-GK-history-geography-2	investigation	K	history-geography	Read maps as representations	curriculum/scaffolds/grade-k/history-geography.md
+INV-GK-history-geography-3	investigation	K	history-geography	Identify landmarks	curriculum/scaffolds/grade-k/history-geography.md
+INV-GK-language-1	investigation	K	language	Identify speech sounds	curriculum/scaffolds/grade-k/language.md
+INV-GK-language-2	investigation	K	language	Relate sounds to letters	curriculum/scaffolds/grade-k/language.md
+INV-GK-language-3	investigation	K	language	Retell events in order	curriculum/scaffolds/grade-k/language.md
+INV-GK-mathematics-1	investigation	K	mathematics	Count collections	curriculum/scaffolds/grade-k/mathematics.md
+INV-GK-mathematics-2	investigation	K	mathematics	Group and ungroup parts	curriculum/scaffolds/grade-k/mathematics.md
+INV-GK-mathematics-3	investigation	K	mathematics	Compare lengths using repeated units	curriculum/scaffolds/grade-k/mathematics.md
+INV-GK-natural-science-1	investigation	K	natural-science	Observe living things	curriculum/scaffolds/grade-k/natural-science.md
+INV-GK-natural-science-2	investigation	K	natural-science	Sort materials	curriculum/scaffolds/grade-k/natural-science.md
+INV-GK-natural-science-3	investigation	K	natural-science	Record observable changes	curriculum/scaffolds/grade-k/natural-science.md
+INV-GK-reasoning-1	investigation	K	reasoning	Classify by a rule	curriculum/scaffolds/grade-k/reasoning.md
+INV-GK-reasoning-2	investigation	K	reasoning	Extend visual patterns	curriculum/scaffolds/grade-k/reasoning.md
+INV-GK-reasoning-3	investigation	K	reasoning	Explain choices with examples	curriculum/scaffolds/grade-k/reasoning.md
+O-MATH-001-001	outcome	2	mathematics	Choose a counting unit; compose tens and hundreds; explain regrouping and a zero position	curriculum/mathematics/grade-2/README.md
+O-MATH-001-002	outcome	2	mathematics	Continue a count and explain repeated steps, with prepared extensions through 1,000	curriculum/mathematics/grade-2/README.md
+O-MATH-001-003	outcome	2	mathematics	Connect a quantity to its numeral, name, and sum of place values	curriculum/mathematics/grade-2/README.md
+O-MATH-001-004	outcome	2	mathematics	Compare amounts and justify equality or the first differing place	curriculum/mathematics/grade-2/README.md
+O-MATH-001-005	outcome	2	mathematics	Compose and separate small quantities using mental and concrete methods; develop reliable recall	curriculum/mathematics/grade-2/README.md
+O-MATH-001-006	outcome	2	mathematics	Interpret a practical story, choose a calculation, and explain the result and its units	curriculum/mathematics/grade-2/README.md
+O-MATH-001-007	outcome	2	mathematics	Extend calculations to larger quantities by place-value grouping and explain why the method works	curriculum/mathematics/grade-2/README.md
+O-MATH-001-008	outcome	2	geometry	Compare magnitudes and measure with a chosen unit; explain how a different unit changes the count	curriculum/mathematics/grade-2/README.md
+O-MATH-001-009	outcome	2	mathematics	Show order, distance, and addition/subtraction movements on a marked number line	curriculum/mathematics/grade-2/README.md
+O-MATH-001-010	outcome	2	astronomy	Compare dated sky observations and intervals; distinguish an observed cycle from a calendar convention	curriculum/mathematics/grade-2/README.md
+O-MATH-001-011	outcome	2	astronomy	Organize counts or observations in tables and diagrams, and distinguish an observed pattern from a prediction	curriculum/mathematics/grade-2/README.md
+O-MATH-001-012	outcome	2	geometry	Build and describe shapes, equal-square arrangements, and equal shares; justify the relation between part and whole	curriculum/mathematics/grade-2/README.md
+O-MATH-001-013	outcome	2	mathematics	Investigate parity, equal groups, equal sharing, doubling, and halving with concrete quantities	curriculum/mathematics/grade-2/README.md
+PILOT-astronomy-grade-4-daylight-pilot	pilot	4	astronomy	Grade 4 astronomy — daylight intervals and sky-direction evidence	curriculum/astronomy/grade-4-daylight-pilot/README.md
+PILOT-astronomy-grade-6-eclipse-alignment-pilot	pilot	6	astronomy	Grade 6 astronomy — Earth geometry and eclipse alignment	curriculum/astronomy/grade-6-eclipse-alignment-pilot/README.md
+PILOT-geometry-grade-3-tiling-pilot	pilot	3	geometry	Grade 3 geometry: tiling, boundary, and angle arguments — draft pilot	curriculum/geometry/grade-3-tiling-pilot/README.md
+PILOT-history-geography-grade-5-settlement-evidence-pilot	pilot	5	history-geography	Grade 5 history–geography — settlement change and civic evidence	curriculum/history-geography/grade-5-settlement-evidence-pilot/README.md
+PILOT-language-grade-3-evidence-writing-pilot	pilot	3	language	Grade 3 language — evidence-writing pilot	curriculum/language/grade-3-evidence-writing-pilot/README.md
+PILOT-language-grade-4-perspectives-pilot	pilot	4	language	Grade 4 language — perspective, figurative meaning and warranted revision	curriculum/language/grade-4-perspectives-pilot/README.md
+PILOT-language-grade-5-clause-summary-pilot	pilot	5	language	Grade 5 language — sentence structure, faithful summaries and audience decisions	curriculum/language/grade-5-clause-summary-pilot/README.md
+PILOT-mathematics-grade-3-bridge-pilot	pilot	3	mathematics	Grade 3 arithmetic bridge — authored, unregistered prototype	curriculum/mathematics/grade-3-bridge-pilot/README.md
+PILOT-natural-science-grade-4-water-pathways-pilot	pilot	4	natural-science	Grade 4 natural science — controlled water-pathway evidence	curriculum/natural-science/grade-4-water-pathways-pilot/README.md
+PILOT-reasoning-grade-3-conditional-pilot	pilot	3	reasoning	Grade 3 reasoning — rules, converses and chains (draft teaching pilot)	curriculum/reasoning/grade-3-conditional-pilot/README.md
+PILOT-reasoning-grade-5-evidence-trees-pilot	pilot	5	reasoning	Grade 5 reasoning — evidence lineages, diagnostic trees and competing arguments	curriculum/reasoning/grade-5-evidence-trees-pilot/README.md
