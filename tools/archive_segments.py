@@ -165,7 +165,7 @@ def main():
         for r, x in zip(new, good):
             by_book.setdefault(x["url"], []).append((r["seg_id"], x))
         for url, s in by_book.items():
-            (a.excerpts / f"{s[0][0][:11]} {url.rsplit('/', 1)[-1]} excerpts.html").write_text(excerpt_html(url, s), encoding="utf-8")
+            (a.excerpts / f"{s[0][0][:11]}.html").write_text(excerpt_html(url, s), encoding="utf-8")
     print(f"added {len(new)} segments from {len({r['url'] for r in new})} books; rejected {len(bad)}")
 
 
