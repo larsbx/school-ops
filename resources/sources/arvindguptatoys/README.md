@@ -161,7 +161,8 @@ Islamic studies is outside this extraction's scope.
    segment against targets.tsv and renders.tsv, rejects bad ones, numbers the rest
    `AG-<sha256[:8]>-<nn>` per book, and writes segments.tsv. Re-adding a book replaces its
    segments. The verbatim passages go into one private excerpt page per book in the Drive
-   folder *Arvind Gupta archive/excerpts*; never in this repository.
+   folder *Arvind Gupta archive/excerpts*, named `AG-<sha256[:8]> <file> excerpts.html`; never in
+   this repository.
 4. `python3 tools/archive_segments.py check` reports segments whose source or target has gone.
 
 Segments columns: `seg_id`, `url`, `drive_html` (the English HTML the pages refer to),

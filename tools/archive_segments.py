@@ -28,11 +28,11 @@ SUBJECTS = {"mathematics", "geometry", "astronomy", "natural-science", "language
             "history-geography"}
 BANDS = {"K-2", "3-5", "6-8", "9-12"}
 ARTS = {"", "arithmetic", "geometry", "astronomy"}
-FLAGS = {"sensitive", "religious", "adult", "safety"}
+FLAGS = {"sensitive", "religious", "adult", "safety", "damaged"}
 DESCRIPTION_MAX = 300
 COPY_RUN = 8  # this many consecutive source words in a description counts as copying
 FIELDS = ("seg_id", "url", "drive_html", "pages", "title", "description", "type", "subjects",
-          "targets", "bands", "art", "grammar", "logic", "rhetoric", "materials", "safety", "flags",
+          "targets", "gap", "bands", "art", "grammar", "logic", "rhetoric", "materials", "safety", "flags",
           "status")
 PAGES = re.compile(r"^(\d+)(?:-(\d+))?$")
 
@@ -69,7 +69,9 @@ def problems(x, ctx):
     checks = {
         "unknown source": x.get("url") not in ctx.books,
         "bad pages": not m or (m[2] and int(m[2]) < int(m[1])),
-        "unknown target": not x.get("targets") or not set(x["targets"]) <= ctx.targets,
+        # a segment maps to real targets, or names the curriculum gap it would fill
+        "unknown target": not set(x.get("targets", [])) <= ctx.targets,
+        "no target or gap": not x.get("targets") and not x.get("gap", "").strip(),
         "bad type": x.get("type") not in TYPES,
         "bad subjects": not x.get("subjects") or not set(x["subjects"]) <= SUBJECTS,
         "bad bands": not set(x.get("bands", [])) <= BANDS,
@@ -97,7 +99,7 @@ def records(segments, ctx):
         out.append({"seg_id": f"AG-{book['sha256'][:8]}-{seen[x['url']]:02d}", "url": x["url"],
                     "drive_html": drive_ref(book), "pages": x["pages"],
                     **{k: x.get(k, "") for k in ("title", "description", "type", "art", "grammar", "logic",
-                                                  "rhetoric", "materials", "safety")},
+                                                  "rhetoric", "materials", "safety", "gap")},
                     **{k: " ".join(x.get(k, [])) for k in ("subjects", "targets", "bands", "flags")},
                     "status": "candidate"})
     return out
@@ -163,7 +165,7 @@ def main():
         for r, x in zip(new, good):
             by_book.setdefault(x["url"], []).append((r["seg_id"], x))
         for url, s in by_book.items():
-            (a.excerpts / f"{s[0][0][:11]}.html").write_text(excerpt_html(url, s), encoding="utf-8")
+            (a.excerpts / f"{s[0][0][:11]} {url.rsplit('/', 1)[-1]} excerpts.html").write_text(excerpt_html(url, s), encoding="utf-8")
     print(f"added {len(new)} segments from {len({r['url'] for r in new})} books; rejected {len(bad)}")
 
 

@@ -50,6 +50,12 @@ class Segments(unittest.TestCase):
         self.assertTrue(all(problems), problems)
         self.assertEqual(s.problems(seg(), self.ctx), [])
 
+    def test_gap_stands_in_for_a_missing_target(self):
+        x = seg(targets=[], gap="simple interest", flags=["damaged"])
+        self.assertEqual(s.problems(x, self.ctx), [])
+        self.assertEqual(s.records([x], self.ctx)[0]["gap"], "simple interest")
+        self.assertTrue(s.problems(seg(targets=[]), self.ctx))
+
     def test_description_must_not_copy_the_excerpt(self):
         text = "Because the triangles are on the same base and have the same height their area stays"
         self.assertTrue(s.problems(seg(description=text, excerpt="..." + text + "..."), self.ctx))
