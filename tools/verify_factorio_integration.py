@@ -17,9 +17,9 @@ import subprocess
 import sys
 
 try:
-    from .factorio_practice import guided_course_lua, ratio_material_lua, ordinary_supply_lua, inspect_receipt, unique_fields
+    from .factorio_practice import guided_course_lua, ratio_material_lua, ordinary_supply_lua, throughput_lua, inspect_receipt, unique_fields
 except ImportError:
-    from factorio_practice import guided_course_lua, ratio_material_lua, ordinary_supply_lua, inspect_receipt, unique_fields
+    from factorio_practice import guided_course_lua, ratio_material_lua, ordinary_supply_lua, throughput_lua, inspect_receipt, unique_fields
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -50,6 +50,9 @@ RATIO_REQUIRED_CHECKS = (
 RATIO_CONTRACT_PATH = "curriculum/pilots/factorio/ratio-material.json"
 ORDINARY_CONTRACT_PATH = "curriculum/pilots/factorio/ordinary-supply.json"
 ORDINARY_SOURCE_PATH = "mods/learning-lab/factory_contract.lua"
+THROUGHPUT_CONTRACT_PATH = "curriculum/pilots/factorio/factory-throughput.json"
+THROUGHPUT_BEGIN = "-- BEGIN SCHOOLOPS FACTORY THROUGHPUT"
+THROUGHPUT_REQUIRED_CHECKS = ("factory_throughput", "factory_throughput_reload")
 ORDINARY_REQUIRED_CHECKS = (
     "ordinary_supply_contract", "ordinary_supply_contract_reload",
     "ordinary_supply_belt_delivery", "ordinary_supply_native_allocation",
@@ -159,6 +162,10 @@ def load_lock(path=LOCK_PATH, *, allow_local_source=False):
                 "ordinary supply lock lacks prerequisite policy or source")
     elif not allow_local_source:
         require(ORDINARY_SOURCE_PATH not in hashes, "ordinary supply source requires its contract")
+    if "throughput_projection" in lock:
+        require(lock["throughput_projection"] == "required", "unknown throughput lock policy")
+        require(lock.get("ordinary_supply_projection") == "required" and ORDINARY_SOURCE_PATH in hashes,
+                "throughput lock lacks prerequisite policy or source")
     if not allow_local_source:
         require(type(lock.get("revision")) is str and
                 re.fullmatch(r"[0-9a-f]{40}", lock["revision"]) is not None,
@@ -198,7 +205,17 @@ def verify_source(checkout, lock, *, allow_local_source=False):
             for relative, expected in lock["source_hashes"].items():
                 require(sha256(local_file(checkout, relative)) == expected,
                         "review source bytes differ from the pending ratio lock")
+    if not allow_local_source:
+        verify_throughput_policy(checkout, lock)
     return identity
+
+
+def verify_throughput_policy(checkout, lock):
+    if ORDINARY_SOURCE_PATH in lock["source_hashes"]:
+        source = local_file(checkout, ORDINARY_SOURCE_PATH).read_bytes().decode("utf-8")
+        if THROUGHPUT_BEGIN in source:
+            require(lock.get("throughput_projection") == "required",
+                    "throughput source requires its projection policy")
 
 
 def artifact_file(output, entry, expected_path):
@@ -264,6 +281,19 @@ def validate_producer(output, checkout, lock, identity, *, allow_local_source=Fa
             require(type(gate) is dict and gate.get("status") == "passed"
                     and type(gate.get("evidence")) is str and bool(gate["evidence"]),
                     "ordinary supply gate did not pass: " + name)
+    throughput = (lock.get("throughput_projection") == "required"
+                  or any(name in checks for name in THROUGHPUT_REQUIRED_CHECKS)
+                  or (ORDINARY_SOURCE_PATH in hashes and THROUGHPUT_BEGIN in
+                      local_file(checkout, ORDINARY_SOURCE_PATH).read_bytes().decode("utf-8")))
+    if throughput:
+        require(ORDINARY_SOURCE_PATH in hashes, "throughput evidence lacks bound source")
+        if not allow_local_source:
+            require(lock.get("throughput_projection") == "required", "throughput evidence lacks projection policy")
+        for name in THROUGHPUT_REQUIRED_CHECKS:
+            gate = checks.get(name)
+            require(type(gate) is dict and gate.get("status") == "passed"
+                    and type(gate.get("evidence")) is str and bool(gate["evidence"]),
+                    "throughput gate did not pass: " + name)
     ratio_material = (lock.get("ratio_material_projection") == "required"
                       or bool(RATIO_MODEL_PATHS & set(hashes))
                       or any(name in checks for name in RATIO_REQUIRED_CHECKS))
@@ -380,6 +410,19 @@ def verify_ordinary_supply_projection(checkout):
             "ordinary supply projection differs from SchoolOps draft contract")
 
 
+def verify_throughput_projection(checkout):
+    """Compare the exact original draft table independently of the producer."""
+    expected = throughput_lua() + "\n"
+    source = local_file(checkout, ORDINARY_SOURCE_PATH).read_bytes().decode("utf-8")
+    begin, end = THROUGHPUT_BEGIN, "-- END SCHOOLOPS FACTORY THROUGHPUT"
+    require(source.count(begin) == 1 and source.count(end) == 1,
+            "throughput projection boundaries are missing or duplicated")
+    start, stop = source.index(begin), source.index(end) + len(end)
+    require(stop > start and (start == 0 or source[start - 1] == "\n")
+            and source[start:stop + 1] == expected,
+            "throughput projection differs from SchoolOps draft contract")
+
+
 def verify_ratio_material_projection(checkout):
     """Independent reverse comparison; the old guided-course block is unchanged."""
     expected = ratio_material_lua() + "\n"
@@ -448,6 +491,9 @@ def run_integration(checkout, output, *, allow_local_source=False, lock_path=LOC
         ordinary_required = lock.get("ordinary_supply_projection") == "required"
         if ordinary_required:
             report["checks"]["ordinary_supply_contract"] = "not_run"
+        throughput_required = lock.get("throughput_projection") == "required"
+        if throughput_required:
+            report["checks"]["factory_throughput_contract"] = "not_run"
         identity = verify_source(checkout, lock, allow_local_source=allow_local_source)
         report["factorio_source"] = identity
         schoolops_identity = git_identity(REPO_ROOT)
@@ -459,6 +505,8 @@ def run_integration(checkout, output, *, allow_local_source=False, lock_path=LOC
         school_paths = (*SCHOOL_SOURCE_PATHS, RATIO_CONTRACT_PATH) if ratio_required else SCHOOL_SOURCE_PATHS
         if ordinary_required:
             school_paths = (*school_paths, ORDINARY_CONTRACT_PATH)
+        if throughput_required:
+            school_paths = (*school_paths, THROUGHPUT_CONTRACT_PATH)
         report["schoolops_source_hashes"] = {name: sha256(local_file(REPO_ROOT, name)) for name in school_paths}
         report["checks"][active] = "passed"
         if lock.get("guided_course_projection") == "required":
@@ -472,6 +520,10 @@ def run_integration(checkout, output, *, allow_local_source=False, lock_path=LOC
         if ordinary_required:
             active = "ordinary_supply_contract"
             verify_ordinary_supply_projection(checkout)
+            report["checks"][active] = "passed"
+        if throughput_required:
+            active = "factory_throughput_contract"
+            verify_throughput_projection(checkout)
             report["checks"][active] = "passed"
         active = "producer_execution"
         invoke_producer(checkout, output / "producer")
@@ -491,6 +543,9 @@ def run_integration(checkout, output, *, allow_local_source=False, lock_path=LOC
         if ordinary_required:
             active = "ordinary_supply_contract"
             verify_ordinary_supply_projection(checkout)
+        if throughput_required:
+            active = "factory_throughput_contract"
+            verify_throughput_projection(checkout)
         active = "receipt_compatibility"
         report["verification"] = validate_producer(output / "producer", checkout, lock, identity,
                                                    allow_local_source=allow_local_source)

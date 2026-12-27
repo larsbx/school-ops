@@ -731,6 +731,65 @@ class FactorioIntegrationConsumerTest(unittest.TestCase):
                     self.validate()
                 saved[key] = original
 
+    def test_throughput_gates_fail_closed_even_if_both_omitted(self):
+        from tools import factorio_practice as practice
+        source = self.checkout / integration.ORDINARY_SOURCE_PATH
+        source.write_text(practice.throughput_lua() + "\n", encoding="utf-8")
+        self.report["source_hashes"][integration.ORDINARY_SOURCE_PATH] = integration.sha256(source)
+        for name in integration.ORDINARY_REQUIRED_CHECKS:
+            self.report["checks"][name] = {"status": "passed", "evidence": "synthetic fixture"}
+        self.write_report()
+        with self.assertRaisesRegex(integration.IntegrationError, "throughput gate"):
+            self.validate()
+        for name in integration.THROUGHPUT_REQUIRED_CHECKS:
+            self.report["checks"][name] = {"status": "passed", "evidence": "synthetic fixture"}
+        self.write_report()
+        self.assertEqual(set(self.validate()["receipts"]), {"smelting", "ratio"})
+        for name in integration.THROUGHPUT_REQUIRED_CHECKS:
+            saved = self.report["checks"].pop(name)
+            self.write_report()
+            with self.subTest(gate=name), self.assertRaisesRegex(integration.IntegrationError, "throughput gate"):
+                self.validate()
+            self.report["checks"][name] = saved
+            for key, value in (("status", "not_run"), ("evidence", ""), ("evidence", None), ("evidence", 0)):
+                original = saved[key]
+                saved[key] = value
+                self.write_report()
+                with self.subTest(gate=name, key=key), self.assertRaisesRegex(integration.IntegrationError, "throughput gate"):
+                    self.validate()
+                saved[key] = original
+
+    def test_throughput_projection_refuses_malformed_source_and_missing_policy(self):
+        from tools import factorio_practice as practice
+        source = self.checkout / integration.ORDINARY_SOURCE_PATH
+        valid = practice.throughput_lua() + "\n"
+        source.write_text(valid, encoding="utf-8")
+        integration.verify_throughput_projection(self.checkout)
+        locked = dict(self.lock, source_hashes={integration.ORDINARY_SOURCE_PATH: integration.sha256(source)})
+        with self.assertRaisesRegex(integration.IntegrationError, "projection policy"):
+            integration.verify_throughput_policy(self.checkout, locked)
+        integration.verify_throughput_policy(self.checkout, dict(locked, throughput_projection="required"))
+        for malformed in (valid.replace("min_ticks = 600", "min_ticks = 601"),
+                          valid + valid, valid[:-1], valid.replace("BEGIN", "END")):
+            source.write_text(malformed, encoding="utf-8")
+            with self.assertRaises(integration.IntegrationError):
+                integration.verify_throughput_projection(self.checkout)
+
+    def test_throughput_lock_requires_ordinary_policy(self):
+        self._stage_ratio_review_sources()
+        source = self.checkout / integration.ORDINARY_SOURCE_PATH
+        source.write_text("synthetic source\n", encoding="utf-8")
+        hashes = dict(self.hashes, **{integration.ORDINARY_SOURCE_PATH: integration.sha256(source)})
+        locked = dict(self.lock, source_hashes=hashes, revision="a" * 40, source_status="pinned",
+                      ordinary_supply_projection="required", throughput_projection="required")
+        self.lock_path.write_text(json.dumps(locked), encoding="utf-8")
+        self.assertEqual(integration.load_lock(self.lock_path)["throughput_projection"], "required")
+        for bad in (dict(locked, throughput_projection="optional"),
+                    {k: v for k, v in locked.items() if k != "ordinary_supply_projection"}):
+            self.lock_path.write_text(json.dumps(bad), encoding="utf-8")
+            with self.assertRaises(integration.IntegrationError):
+                integration.load_lock(self.lock_path)
+
     def test_ordinary_supply_lock_requires_policy_and_source(self):
         self._stage_ratio_review_sources()
         source = self.checkout / integration.ORDINARY_SOURCE_PATH
