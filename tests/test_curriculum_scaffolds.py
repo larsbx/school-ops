@@ -921,3 +921,48 @@ class Grade6EclipseAlignmentDraftTests(unittest.TestCase):
         for path in (ROOT / "curriculum/README.md", BASE / "grade-6/astronomy.md"):
             self.assertIn("grade-6-eclipse-alignment-pilot/README.md", path.read_text(encoding="utf-8"))
 
+
+class Grade6TransmissionProvenanceDraftTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/islamic-studies/grade-6-transmission-provenance-pilot"
+
+    def test_pairs_links_and_time(self):
+        for stem, groups in (("entry", (("E", 4), ("R", 4))),
+                             ("practice", (("G", 8), ("X", 4))),
+                             ("reference", (("S", 10),))):
+            expected = {f"{prefix}{i}" for prefix, count in groups
+                        for i in range(1, count + 1)}
+            learner = (self.PILOT / f"{stem}-learner.md").read_text(encoding="utf-8")
+            teacher = (self.PILOT / f"{stem}-teacher.md").read_text(encoding="utf-8")
+            for actual in (re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", learner, re.M),
+                           re.findall(r"^\| ([ERGXS]\d+) \|", teacher, re.M)):
+                self.assertEqual(expected, set(actual))
+                self.assertEqual(len(expected), len(actual))
+            self.assertNotRegex(learner, r"\]\([^)]*teacher[^)]*\)")
+        episodes = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4, len(episodes))
+        for episode in episodes:
+            self.assertEqual(25, sum(map(int, re.findall(r"\| (\d+) \|$", episode, re.M))))
+            for art in ("Grammar:", "Logic:", "Rhetoric:"):
+                self.assertIn(art, episode)
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for dest in re.findall(r"\]\(([^)]+)\)", body):
+                if not dest.startswith(("http:", "https:", "#")):
+                    self.assertTrue((path.parent / dest.split("#")[0]).resolve().is_file(), dest)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-6/islamic-studies.md"):
+            self.assertIn("grade-6-transmission-provenance-pilot/README.md",
+                          path.read_text(encoding="utf-8"))
+
+    def test_uncertainty_controls(self):
+        packets = (self.PILOT / "packets.md").read_text(encoding="utf-8")
+        for phrase in ("O → A → B", "O → C", "D has no known upstream link",
+                       "05-09", "05-12", "no outcome recorded"):
+            self.assertIn(phrase, packets)
+        key = (self.PILOT / "practice-teacher.md").read_text(encoding="utf-8")
+        for phrase in ("Two copies, one stated origin", "source is unknown",
+                       "No unique correction", "not completed or reopened"):
+            self.assertIn(phrase, key)
+        readme = (self.PILOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("not ready", readme)
+        self.assertIn("No real-source packet supplied or approved here", readme)

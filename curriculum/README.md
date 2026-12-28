@@ -82,3 +82,7 @@ The [draft original settlement evidence pilot](history-geography/grade-5-settlem
 ## Grade 6 astronomy authoring pilot
 
 The [Earth geometry and eclipse alignment pilot](astronomy/grade-6-eclipse-alignment-pilot/README.md) supplies draft prerequisite checks, four teaching episodes, keyed rehearsal assessments and scientific model boundaries. Unregistered and not teaching-ready; no new IDs or mastery claims.
+
+## Grade 6 Islamic studies — transmission and provenance pilot (unregistered)
+
+The [draft transmission and provenance pilot](islamic-studies/grade-6-transmission-provenance-pilot/README.md) provides four Trivium episodes and 30 keyed prompts using original fictional records for source layers, chronology, shared origin, unknown provenance and bounded referral. The [Grade 6 scaffold](scaffolds/grade-6/islamic-studies.md) remains not ready; actual religious sources, translations, hadith and fiqh review, course registration and secure assessments remain pending.
