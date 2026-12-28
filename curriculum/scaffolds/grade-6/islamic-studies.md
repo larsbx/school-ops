@@ -2,7 +2,7 @@
 
 - Record kind: **planning scaffold**, not a course, unit, lesson or assessment
 - Course ID and outcome IDs: **unassigned**; do not reserve before scope approval
-- Teaching status: **not ready**; no lesson or assessment is claimed as authored
+- Teaching status: **not ready**; unregistered fictional source-literacy pilot authored; no approved religious lesson or assessment
 - Intended audience: Grade 6 (starting knowledge and languages must be checked)
 - Primary study: Islamic studies (Qur'an, belief, character, worship and fiqh, sīrah, hadith, and Islamic history)
 - Session length, frequency, dates, materials and access: **not selected**
@@ -11,7 +11,7 @@
 
 ## Proposed entry evidence
 
-Check whether the learner distinguishes a statement's content from its source and recognizes basic chronology.
+Check source type, record versus reported-event date, immediate versus upstream copying and missing locators with four keyed entry/recheck pairs in the pilot below.
 
 ## Proposed sequence (not authored units)
 
@@ -27,7 +27,7 @@ These investigations are planning hypotheses, not assertions about learner prere
 
 **Candidate task:** Annotate a fully attributed, teacher-reviewed transmission example, separating chain and report text, then state what a citation alone cannot verify.
 
-**Assessment gap:** Author actual tasks, citations, administration conditions, permitted supports, teacher keys or model answers and objective success criteria. Check accurate representation, evidence-based reasoning and clear explanation. **Do not grade private faith, sincerity or worship participation.** A proposed exercise is neither an authenticated juristic ruling nor a learner result.
+**Assessment gap:** A fictional preparatory source-literacy pilot now includes keyed tasks, supports and proposed criteria; actual religious texts, reviewed citations, secure fresh forms and qualified interpretation remain unapproved. Check accurate representation, evidence-based reasoning and clear explanation. **Do not grade private faith, sincerity or worship participation.** A proposed exercise is neither an authenticated juristic ruling nor a learner result.
 
 ## Trivium in this subject
 
@@ -40,3 +40,7 @@ These investigations are planning hypotheses, not assertions about learner prere
 Agree the learner audience and check entry skills; select the teaching approach and qualified scholarly reviewers; verify cited texts, hadith authenticity claims and juristic differences; agree accessibility, materials and teaching time. Only then assign course and outcome IDs and author real units, lessons and assessments for review under the [curriculum model](../../../docs/curriculum-model.md). Store individual learner records privately.
 
 [Grade 6 class overview](README.md) · [K–12 subject index](../README.md) · [Islamic studies guide](../islamic-studies-guide.md)
+
+## Authored preparatory pilot (unregistered)
+
+The [Grade 6 transmission and provenance pilot](../../islamic-studies/grade-6-transmission-provenance-pilot/README.md) develops the source-literacy prerequisites of investigations 1–3 through four fictional archive episodes, keyed entry/rechecks, practice/exits and exposed transfer tasks. Actual Qur'an, sīrah, hadith and fiqh sources are not supplied or authenticated. No new IDs, learner results or teaching readiness.
