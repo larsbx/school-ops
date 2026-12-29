@@ -2,7 +2,7 @@
 
 - Record kind: **planning scaffold**, not a course, unit, lesson or assessment
 - Course ID and outcome IDs: **unassigned**; do not reserve before scope approval
-- Teaching status: **not ready**; no lesson or assessment is claimed as authored
+- Teaching status: **not ready**; bounded unregistered draft pilot authored; no approved lesson or assessment
 - Intended audience: Grade 6 (skills must be checked)
 - Primary study: Historical/geographic inquiry
 - Session length, frequency, dates and access: **not selected**
@@ -16,9 +16,9 @@ Ask the learner to demonstrate **compare civic institutions** from a prior plann
 
 | Order | Investigation | Observable demonstration to develop |
 | --- | --- | --- |
-| 1 | Trace exchange and migration | Show an example and representation, test a claim, and explain the reasoning with appropriate terms. |
-| 2 | Analyze geographic constraints | Show an example and representation, test a claim, and explain the reasoning with appropriate terms. |
-| 3 | Assess causal explanations | Show an example and representation, test a claim, and explain the reasoning with appropriate terms. |
+| 1 | Trace exchange and migration | Distinguish dated goods dispatches from household arrivals; report known subtotals and missing evidence. |
+| 2 | Analyze geographic constraints | Compare feasible weighted paths under a dated closure and budget; justify the comparison. |
+| 3 | Assess causal explanations | Distinguish reported reasons from causal findings and give a compatible alternative. |
 
 The ordering and difficulty are proposals, not grade-based prerequisite claims. Real outcomes, prerequisite dependencies, tasks and success criteria must be authored after checking entry work.
 
@@ -33,6 +33,10 @@ The ordering and difficulty are proposals, not grade-based prerequisite claims. 
 - **Grammar:** use places, dates, maps and sources precisely.
 - **Logic:** investigate chronology, provenance and causal caution.
 - **Rhetoric:** communicate a sourced account.
+
+## Authored increment (draft; not registered)
+
+The [exchange and migration evidence pilot](../../history-geography/grade-6-exchange-migration-pilot/README.md) includes original fictional route maps and records, four entry/rechecks, four Trivium episodes, guided and exit tasks, exposed transfer references and separate complete keys. No actual historical sources admitted, independent assessments approved or learner results established.
 
 ## Gates before course registration
 
