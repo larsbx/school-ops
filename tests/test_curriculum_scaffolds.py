@@ -921,3 +921,69 @@ class Grade6EclipseAlignmentDraftTests(unittest.TestCase):
         for path in (ROOT / "curriculum/README.md", BASE / "grade-6/astronomy.md"):
             self.assertIn("grade-6-eclipse-alignment-pilot/README.md", path.read_text(encoding="utf-8"))
 
+
+class Grade6ExchangeMigrationDraftTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/history-geography/grade-6-exchange-migration-pilot"
+
+    def test_route_constraints_and_keys(self):
+        for filename, nodes, expected in (
+            ("records.md", "ABCD", ([8, 10, 11, 11], [10, 11])),
+            ("reference-learner.md", "LMNO", ([9, 12, 13, 14], [12, 14])),
+        ):
+            body = (self.PILOT / filename).read_text(encoding="utf-8")
+            edges = [(a, b, int(w)) for a, b, w in
+                     re.findall(r"^\| ([A-Z]) \| ([A-Z]) \| (\d+) \|$", body, re.M)]
+            self.assertEqual(5, len(edges))
+            start, via, closed, end = nodes
+
+            def paths(blocked):
+                adj = {node: [] for node in nodes}
+                for a, b, w in edges:
+                    if blocked and {a, b} == {closed, end}:
+                        continue
+                    adj[a].append((b, w))
+                    adj[b].append((a, w))
+
+                def visit(node, seen, distance):
+                    if node == end:
+                        return [distance]
+                    return [value for nxt, weight in adj[node] if nxt not in seen
+                            for value in visit(nxt, seen | {nxt}, distance + weight)]
+
+                return sorted(visit(start, {start}, 0))
+
+            self.assertEqual(expected, (paths(False), paths(True)))
+        key = (self.PILOT / "practice-teacher.md").read_text(encoding="utf-8")
+        for token in ("6 crates dispatched", "4 households arrived", "10 and A–C–B–D=11", "Day 13 road status not supplied"):
+            self.assertIn(token, key)
+
+    def test_pairs_links_and_time(self):
+        for stem, groups in (
+            ("entry", (("E", 4), ("R", 4))),
+            ("practice", (("G", 8), ("X", 4))),
+            ("reference", (("S", 10),)),
+        ):
+            expected = {f"{prefix}{i}" for prefix, count in groups for i in range(1, count + 1)}
+            learner = (self.PILOT / f"{stem}-learner.md").read_text(encoding="utf-8")
+            teacher = (self.PILOT / f"{stem}-teacher.md").read_text(encoding="utf-8")
+            for actual in (re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", learner, re.M),
+                           re.findall(r"^\| ([ERGXS]\d+) \|", teacher, re.M)):
+                self.assertEqual(expected, set(actual))
+                self.assertEqual(len(expected), len(actual))
+            self.assertNotRegex(learner, r"\]\([^)]*teacher[^)]*\)")
+        lessons = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4, len(lessons))
+        for episode in lessons:
+            self.assertEqual(25, sum(map(int, re.findall(r"\| (\d+) \|$", episode, re.M))))
+            for art in ("Grammar:", "Logic:", "Rhetoric:"):
+                self.assertIn(art, episode)
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for dest in re.findall(r"\]\(([^)]+)\)", body):
+                if not dest.startswith(("http:", "https:", "#")):
+                    self.assertTrue((path.parent / dest.split("#")[0]).resolve().is_file(), dest)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-6/history-geography.md"):
+            self.assertIn("grade-6-exchange-migration-pilot/README.md", path.read_text(encoding="utf-8"))
+        self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
+

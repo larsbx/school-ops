@@ -82,3 +82,7 @@ The [draft original settlement evidence pilot](history-geography/grade-5-settlem
 ## Grade 6 astronomy authoring pilot
 
 The [Earth geometry and eclipse alignment pilot](astronomy/grade-6-eclipse-alignment-pilot/README.md) supplies draft prerequisite checks, four teaching episodes, keyed rehearsal assessments and scientific model boundaries. Unregistered and not teaching-ready; no new IDs or mastery claims.
+
+## Grade 6 history–geography — exchange and migration evidence (unregistered)
+
+The [draft exchange and migration pilot](history-geography/grade-6-exchange-migration-pilot/README.md) develops all three [Grade 6 investigations](scaffolds/grade-6/history-geography.md) through fictional dated ledgers, constrained route networks and rival causal explanations, with separate teacher keys and exposed reference tasks. Not teaching-ready; no canonical IDs, actual primary-source admission or learner evidence. Islamic studies retains its [qualified religious-source, translation, hadith and fiqh gates](scaffolds/islamic-studies-guide.md).
