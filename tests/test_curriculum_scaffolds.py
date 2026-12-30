@@ -921,3 +921,65 @@ class Grade6EclipseAlignmentDraftTests(unittest.TestCase):
         for path in (ROOT / "curriculum/README.md", BASE / "grade-6/astronomy.md"):
             self.assertIn("grade-6-eclipse-alignment-pilot/README.md", path.read_text(encoding="utf-8"))
 
+
+class Grade7ProportionsEquationsSamplesDraftTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/mathematics/grade-7-proportion-equations-samples-pilot"
+
+    def test_pairs_links_time_and_status(self):
+        for stem, groups in (("entry", (("E", 4), ("R", 4))),
+                             ("practice", (("G", 8), ("X", 4))),
+                             ("reference", (("S", 10),))):
+            expected = {f"{prefix}{i}" for prefix, count in groups for i in range(1, count + 1)}
+            learner = (self.PILOT / f"{stem}-learner.md").read_text(encoding="utf-8")
+            teacher = (self.PILOT / f"{stem}-teacher.md").read_text(encoding="utf-8")
+            for actual in (re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", learner, re.M),
+                           re.findall(r"^\| ([ERGXS]\d+) \|", teacher, re.M)):
+                self.assertEqual(expected, set(actual))
+                self.assertEqual(len(expected), len(actual))
+            self.assertNotRegex(learner, r"\]\([^)]*teacher[^)]*\)")
+        episodes = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4, len(episodes))
+        for episode in episodes:
+            self.assertEqual(25, sum(map(int, re.findall(r"\| (\d+) \|$", episode, re.M))))
+            for art in ("Grammar:", "Logic:", "Rhetoric:"):
+                self.assertIn(art, episode)
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body, r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for dest in re.findall(r"\]\(([^)]+)\)", body):
+                if not dest.startswith(("http:", "https:", "#")):
+                    self.assertTrue((path.parent / dest.split("#")[0]).resolve().is_file(), dest)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-7/mathematics.md"):
+            self.assertIn("grade-7-proportion-equations-samples-pilot/README.md",
+                          path.read_text(encoding="utf-8"))
+        self.assertIn("not ready", (self.PILOT / "README.md").read_text(encoding="utf-8"))
+
+    def test_reference_arithmetic_controls(self):
+        from fractions import Fraction
+        from statistics import median
+        learner = (self.PILOT / "reference-learner.md").read_text(encoding="utf-8")
+        key = (self.PILOT / "reference-teacher.md").read_text(encoding="utf-8")
+        self.assertIn("5/4 m", learner)
+        self.assertEqual([Fraction(5, 4)*n for n in (0, 4, 10)],
+                         [0, 5, Fraction(25, 2)])
+        self.assertIn("25/2 m", key)
+        self.assertEqual(Fraction(6, 4), Fraction(15, 10))
+        self.assertEqual(14 * Fraction(3, 2), 21)
+        self.assertEqual([x for x in range(-20, 21) if 4*x-9 == 19], [7])
+        self.assertEqual([y for y in range(-20, 21) if 2*(3+y) == 4*y-2], [4])
+        self.assertEqual(Fraction(26-5, 6), Fraction(7, 2))
+        self.assertFalse(any(5+6*c == 26 for c in range(5)))
+        self.assertIn("not a whole count", key)
+        for label, values, expected in (
+            ("S7", [12,4,4,8,2], (6,4,10)),
+            ("S8", [12,4,4,8,2,18], (8,6,16)),
+            ("S10-C", [1,1,1,17], (5,1,16)),
+            ("S10-D", [4,4,4,4], (4,4,0)),
+        ):
+            self.assertEqual((Fraction(sum(values), len(values)),
+                              median(values), max(values)-min(values)), expected, label)
+        self.assertIn("mean 48/6=8; median (4+8)/2=6; range 16", key)
+        self.assertEqual([h for h in range(11) if 4*h == 9+h], [3])
+        self.assertLess(4*2, 9+2)
+        self.assertGreater(4*5, 9+5)
+        self.assertIn("no sampling or predictive model", key)
