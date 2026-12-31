@@ -82,3 +82,7 @@ The [draft original settlement evidence pilot](history-geography/grade-5-settlem
 ## Grade 6 astronomy authoring pilot
 
 The [Earth geometry and eclipse alignment pilot](astronomy/grade-6-eclipse-alignment-pilot/README.md) supplies draft prerequisite checks, four teaching episodes, keyed rehearsal assessments and scientific model boundaries. Unregistered and not teaching-ready; no new IDs or mastery claims.
+
+## Grade 7 geometry authoring pilot (unregistered)
+
+The [draft area, circle and construction pilot](geometry/grade-7-area-circle-construction-pilot/README.md) supplies four Trivium episodes, independent prerequisite/rechecks, guided/exit work and ten exposed reference tasks with separate complete keys. The [Grade 7 geometry scaffold](scaffolds/grade-7/geometry.md) remains not ready; no course registration, canonical IDs or learner mastery. Islamic studies retains qualified source, translation, hadith and fiqh review across K–12.
