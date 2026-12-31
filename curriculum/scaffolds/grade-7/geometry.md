@@ -2,11 +2,15 @@
 
 - Record kind: **planning scaffold**, not a course, unit, lesson or assessment
 - Course ID and outcome IDs: **unassigned**; do not reserve before scope approval
-- Teaching status: **not ready**; no lesson or assessment is claimed as authored
+- Teaching status: **not ready**; draft pilot lessons and exposed rehearsal authored; no approved course or assessment
 - Intended audience: Grade 7 (skills must be checked)
 - Primary study: Geometry
 - Session length, frequency, dates and access: **not selected**
 - Framework: Trivium and selected Quadrivium arts; music excluded
+
+## Authored increment (unregistered draft)
+
+The [area, circle and construction pilot](../../geometry/grade-7-area-circle-construction-pilot/README.md) authors all three investigations in four episodes with prerequisite checks, separate keys and proposed component criteria. No canonical IDs or approved independent assessment. Remaining scope and readiness gates below still apply.
 
 ## Proposed entry evidence
 
@@ -26,7 +30,7 @@ The ordering and difficulty are proposals, not grade-based prerequisite claims. 
 
 **Candidate task:** Construct a diagram and defend an area decomposition.
 
-**Assessment gap:** Specify actual tasks, administration conditions, supports, teacher key or model responses, and threshold criteria. Proposed dimensions: accurate representation and naming; justified reason or counterexample; and an explanation another learner could check. These are **not** assessment results.
+**Assessment gap:** Review the pilot's exposed tasks, conditions, supports, teacher keys and proposed component criteria; author fresh private independent forms before adoption. Proposed dimensions: accurate representation and naming; justified reason or counterexample; and an explanation another learner could check. These are **not** assessment results.
 
 ## Trivium in this subject
 
