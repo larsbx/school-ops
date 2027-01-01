@@ -921,3 +921,58 @@ class Grade6EclipseAlignmentDraftTests(unittest.TestCase):
         for path in (ROOT / "curriculum/README.md", BASE / "grade-6/astronomy.md"):
             self.assertIn("grade-6-eclipse-alignment-pilot/README.md", path.read_text(encoding="utf-8"))
 
+class Grade7SkyChartDraftTests(unittest.TestCase):
+    PILOT = ROOT / "curriculum/astronomy/grade-7-sky-charts-pilot"
+
+    def test_annual_model_wrap_and_objects(self):
+        objects = {"A": 1, "B": 5, "C": 11}
+        def window(month):
+            center = (2 + month) % 12
+            return center, {(center - 1) % 12, center, (center + 1) % 12}
+        for month, center, seen in ((3,5,{"B"}), (9,11,{"C"}),
+                                     (10,0,{"A","C"}), (22,0,{"A","C"}),
+                                     (5,7,set()), (11,1,{"A"}), (8,10,{"C"})):
+            c, w = window(month)
+            self.assertEqual(c, center)
+            self.assertEqual({name for name, s in objects.items() if s in w}, seen)
+        for month in range(12):
+            self.assertEqual(window(month), window(month+12))
+        key = (self.PILOT / "reference-teacher.md").read_text(encoding="utf-8")
+        for phrase in ("{6,7,8}", "{0,1,2}", "{9,10,11}", "{10,11,0}", "no observation claim"):
+            self.assertIn(phrase, key)
+
+    def test_model_discrimination(self):
+        cards = (self.PILOT / "cards.md").read_text(encoding="utf-8")
+        rows = re.findall(r"^\| ([PTC]) \| [^|]+ \| (yes|no) \| (yes|no) \|$", cards, re.M)
+        self.assertEqual(rows, [("P","no","no"), ("T","yes","yes"), ("C","yes","yes")])
+        for column in (1,2):
+            self.assertEqual({row[0] for row in rows if row[column] == "yes"}, {"T","C"})
+        self.assertIn("unavailable", cards)
+
+    def test_pairs_links_and_time(self):
+        for stem, groups in (("entry", (("E",4),("R",4))),
+                             ("practice", (("G",8),("X",4))),
+                             ("reference", (("S",10),))):
+            expected = {f"{prefix}{i}" for prefix, count in groups for i in range(1,count+1)}
+            learner = (self.PILOT / f"{stem}-learner.md").read_text(encoding="utf-8")
+            teacher = (self.PILOT / f"{stem}-teacher.md").read_text(encoding="utf-8")
+            for actual in (re.findall(r"^\*\*([ERGXS]\d+)\.\*\*", learner, re.M),
+                           re.findall(r"^\| ([ERGXS]\d+) \|", teacher, re.M)):
+                self.assertEqual(expected,set(actual))
+                self.assertEqual(len(expected),len(actual))
+            self.assertNotRegex(learner,r"\]\([^)]*teacher[^)]*\)")
+        episodes = (self.PILOT / "lessons.md").read_text(encoding="utf-8").split("## Episode ")[1:]
+        self.assertEqual(4,len(episodes))
+        for episode in episodes:
+            self.assertEqual(25,sum(map(int,re.findall(r"\| (\d+) \|$",episode,re.M))))
+            for art in ("Grammar:","Logic:","Rhetoric:"):
+                self.assertIn(art,episode)
+        for path in self.PILOT.glob("*.md"):
+            body = path.read_text(encoding="utf-8")
+            self.assertNotRegex(body,r"(?:C|U|L|O|A)-[A-Z]+-\d{3}")
+            for dest in re.findall(r"\]\(([^)]+)\)",body):
+                if not dest.startswith(("http:","https:","#")):
+                    self.assertTrue((path.parent / dest.split("#")[0]).resolve().is_file(),dest)
+        for path in (ROOT / "curriculum/README.md", BASE / "grade-7/astronomy.md"):
+            self.assertIn("grade-7-sky-charts-pilot/README.md",path.read_text(encoding="utf-8"))
+        self.assertIn("not ready",(self.PILOT / "README.md").read_text(encoding="utf-8"))

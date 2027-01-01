@@ -82,3 +82,7 @@ The [draft original settlement evidence pilot](history-geography/grade-5-settlem
 ## Grade 6 astronomy authoring pilot
 
 The [Earth geometry and eclipse alignment pilot](astronomy/grade-6-eclipse-alignment-pilot/README.md) supplies draft prerequisite checks, four teaching episodes, keyed rehearsal assessments and scientific model boundaries. Unregistered and not teaching-ready; no new IDs or mastery claims.
+
+## Grade 7 astronomy — sky chart and model comparison pilot (unregistered)
+
+The [draft sky-chart pilot](astronomy/grade-7-sky-charts-pilot/README.md) authors four Trivium-rich episodes, entry/rechecks, guided and exit tasks, exposed rehearsal and separate teacher keys. Synthetic charts and historically motivated model cards develop horizon interpretation, annual cycles and discrimination of models. The [Grade 7 scaffold](scaffolds/grade-7/astronomy.md) remains not ready; no canonical IDs, approved resources or learner evidence. Islamic studies retains [qualified source review](scaffolds/islamic-studies-guide.md).
